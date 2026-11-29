@@ -1,0 +1,146 @@
+<main class="recipes-page">
+  <header class="recipes-hero">
+    <span class="eyebrow">LE CARNET DES GOURMANDS</span>
+    <h1>Une envie de quoi <span>aujourd'hui ?</span></h1>
+    <p>
+      Trouve l'inspiration parmi les cuisines du monde : recherche un plat,
+      choisis tes ingrédients ou filtre par pays et catégorie.
+    </p>
+    <div class="hero-stamps" aria-hidden="true">
+      <span>🍋</span><span>🌿</span><span>🍅</span>
+    </div>
+  </header>
+
+  <section class="search-panel" aria-label="Recherche de recettes">
+    <div class="search-heading">
+      <span class="search-heading__icon" aria-hidden="true">⌕</span>
+      <div>
+        <h2>Ta prochaine recette</h2>
+        <p>Chaque filtre précise les recettes recherchées. Plusieurs filtres sélectionnés doivent tous correspondre.</p>
+      </div>
+    </div>
+
+    <form class="recipe-search" (ngSubmit)="searchRecipes()">
+      <label class="name-field">
+        <span>Nom du plat</span>
+        <input
+          type="search"
+          name="name"
+          [(ngModel)]="name"
+          placeholder="Ex. lasagnes, curry, pancakes..."
+        />
+      </label>
+
+      <label>
+        <span>Ingrédient</span>
+        <select name="ingredient" [(ngModel)]="selectedIngredient" [disabled]="loadingFilters()">
+          <option value="">Tous les ingrédients</option>
+          @for (ingredient of ingredients(); track ingredient) {
+            <option [value]="ingredient">{{ ingredient }}</option>
+          }
+        </select>
+      </label>
+
+      <label>
+        <span>Pays / cuisine</span>
+        <select name="area" [(ngModel)]="selectedArea" [disabled]="loadingFilters()">
+          <option value="">Tous les pays</option>
+          @for (area of areas; track area.area) {
+            <option [value]="area.area">{{ area.flag }} {{ area.name }}</option>
+          }
+        </select>
+      </label>
+
+      <label>
+        <span>Type de plat</span>
+        <select name="category" [(ngModel)]="selectedCategory" [disabled]="loadingFilters()">
+          <option value="">Toutes les catégories</option>
+          @for (category of categories(); track category) {
+            <option [value]="category">{{ category }}</option>
+          }
+        </select>
+      </label>
+
+      <div class="search-actions">
+        <button class="search-button" type="submit" [disabled]="loading()">
+          @if (loading()) {
+            Recherche en cours…
+          } @else {
+            <span aria-hidden="true">⌕</span> Trouver une recette
+          }
+        </button>
+        <button class="clear-button" type="button" (click)="clearFilters()">Tout effacer</button>
+      </div>
+    </form>
+
+    @if (error()) {
+      <p class="search-message search-message--error" role="alert">{{ error() }}</p>
+    }
+  </section>
+
+  <section class="results-section" aria-live="polite">
+    <div class="results-heading">
+      <div>
+        <span class="eyebrow">À TABLE !</span>
+        <h2>
+          @if (searched()) {
+            Résultats de ta recherche
+          } @else {
+            Explore les recettes
+          }
+        </h2>
+      </div>
+      @if (recipes().length) {
+        <span class="result-count">{{ recipes().length }} recette(s)</span>
+      }
+    </div>
+
+    @if (loading()) {
+      <div class="results-state">
+        <span aria-hidden="true">🥄</span>
+        <h3>On cherche la bonne recette…</h3>
+        <p>Un petit tour du monde des saveurs.</p>
+      </div>
+    } @else if (recipes().length) {
+      <div class="recipe-grid">
+        @for (recipe of recipes(); track recipe.idMeal) {
+          <article class="recipe-card">
+            <a
+              class="recipe-card__image"
+              [routerLink]="['/details-recipes', recipe.idMeal]"
+              [queryParams]="{ from: 'recipes' }"
+            >
+              <img [src]="recipe.strMealThumb" [alt]="recipe.strMeal" loading="lazy" />
+              <span class="image-label">À découvrir</span>
+            </a>
+            <div class="recipe-card__content">
+              <h3>{{ recipe.strMeal }}</h3>
+              @if (recipe.strArea) {
+                <p class="recipe-card__origin">{{ areaLabel(recipe.strArea) }}</p>
+              }
+              <a
+                class="recipe-card__link"
+                [routerLink]="['/details-recipes', recipe.idMeal]"
+                [queryParams]="{ from: 'recipes' }"
+              >
+                Voir la fiche recette <span aria-hidden="true">→</span>
+              </a>
+            </div>
+          </article>
+        }
+      </div>
+    } @else if (searched() && !error()) {
+      <div class="results-state">
+        <span aria-hidden="true">🧺</span>
+        <h3>Aucune recette trouvée</h3>
+        <p>Essaie d'élargir tes critères ou de choisir un autre ingrédient.</p>
+      </div>
+    } @else {
+      <div class="results-state results-state--welcome">
+        <span aria-hidden="true">🥑</span>
+        <h3>À toi de choisir les saveurs</h3>
+        <p>Recherche un plat ou combine les filtres pour trouver ta prochaine recette.</p>
+      </div>
+    }
+  </section>
+</main>

@@ -4,7 +4,6 @@
   width: 100%;
   min-height: 100vh;
   color: #442451;
-  font-family: 'Poppins', 'Segoe UI', sans-serif;
   background: #fff0f7;
 }
 
@@ -18,9 +17,14 @@
 }
 
 .roulette-header {
-  padding: 75px 20px 65px;
+  position: relative;
+  overflow: hidden;
+  padding: 82px 20px 72px;
   text-align: center;
-  background: linear-gradient(135deg, #fff0f7, #ffffff);
+  background:
+    radial-gradient(circle at 12% 20%, rgba(255, 214, 107, 0.55) 0 4%, transparent 4.5%),
+    radial-gradient(circle at 88% 30%, rgba(255, 134, 24, 0.18) 0 7%, transparent 7.5%),
+    linear-gradient(135deg, #fff4d6, #fff0f7);
 }
 
 .eyebrow {
@@ -53,13 +57,10 @@
   flex-direction: column;
   align-items: center;
   gap: 28px;
-  max-width: 900px;
-  margin: 45px auto;
-  padding: 45px 20px;
+  width: 100%;
+  margin: 0;
+  padding: 45px 24px 55px;
   background: #ffffff;
-  border: 1px solid #fff0f7;
-  border-radius: 28px;
-  box-shadow: 0 12px 40px rgba(57, 0, 92, 0.06);
 }
 
 .roulette-intro {
@@ -171,13 +172,10 @@
 }
 
 .country-result {
-  max-width: 1150px;
-  margin: 50px auto;
-  padding: 40px;
+  width: 100%;
+  margin: 0;
+  padding: 55px max(24px, calc((100% - 1150px) / 2));
   background: white;
-  border: 1px solid #fff0f7;
-  border-radius: 24px;
-  box-shadow: 0 12px 35px rgba(57, 0, 92, 0.05);
 }
 
 .result-heading {
@@ -375,12 +373,12 @@
   }
 
   .roulette-container {
-    margin: 25px 12px;
+    margin: 0;
     padding: 30px 12px;
   }
 
   .country-result {
-    margin: 25px 12px;
+    margin: 0;
     padding: 25px 15px;
   }
 

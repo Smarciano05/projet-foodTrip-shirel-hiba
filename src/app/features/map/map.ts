@@ -77,19 +77,21 @@ const INITIAL_CENTER: L.LatLngExpression = [
 ];
 
 // Icône de l'adresse recherchée
-const ADDRESS_MARKER_ICON = L.icon({
-  iconUrl: '/restaurant.png',
-  iconSize: [40, 40],
-  iconAnchor: [20, 40],
-  popupAnchor: [0, -36]
+const ADDRESS_MARKER_ICON = L.divIcon({
+  className: 'foodtrip-address-marker',
+  html: '<span class="foodtrip-address-marker__ring"><span>⌖</span></span>',
+  iconSize: [52, 52],
+  iconAnchor: [26, 52],
+  popupAnchor: [0, -48]
 });
 
 // Icône des restaurants
-const RESTAURANT_MARKER_ICON = L.icon({
-  iconUrl: '/restaurant-rechercher.png',
-  iconSize: [40, 40],
-  iconAnchor: [20, 40],
-  popupAnchor: [0, -36]
+const RESTAURANT_MARKER_ICON = L.divIcon({
+  className: 'foodtrip-restaurant-marker',
+  html: '<span class="foodtrip-restaurant-marker__pin"><span>🍴</span></span>',
+  iconSize: [44, 44],
+  iconAnchor: [22, 44],
+  popupAnchor: [0, -40]
 });
 
 @Component({
@@ -137,6 +139,15 @@ export class Map implements AfterViewInit, OnDestroy {
       maxClusterRadius: 60,
       showCoverageOnHover: false,
       spiderfyOnMaxZoom: true,
+      iconCreateFunction: (cluster) => {
+        const count = cluster.getChildCount();
+        const size = count >= 100 ? 'large' : count >= 10 ? 'medium' : 'small';
+        return L.divIcon({
+          className: `foodtrip-cluster foodtrip-cluster--${size}`,
+          html: `<span>${count}</span>`,
+          iconSize: L.point(48, 48),
+        });
+      },
     }).addTo(this.map);
   }
 
@@ -225,13 +236,13 @@ export class Map implements AfterViewInit, OnDestroy {
         // Ajouter le marqueur de l'adresse
         this.addressMarker = L.marker([lat, lon], {
           icon: ADDRESS_MARKER_ICON,
-          title: 'Adresse recherchée',
-          alt: 'Adresse recherchée'
+          title: 'Point de départ : adresse recherchée',
+          alt: 'Point de départ : adresse recherchée'
         })
           .bindPopup(
             this.createPopup(
               label || address,
-              'Adresse recherchée'
+              'Point de départ de la recherche — restaurants dans un rayon de 3 km'
             )
           )
           .addTo(map);
@@ -413,14 +424,21 @@ export class Map implements AfterViewInit, OnDestroy {
   ): HTMLElement {
 
     const container = document.createElement('div');
+    container.className = 'foodtrip-address-popup';
+
+    const badge = document.createElement('div');
+    badge.className = 'foodtrip-address-popup__badge';
+    badge.textContent = 'Point de départ';
 
     const heading = document.createElement('strong');
+    heading.className = 'foodtrip-address-popup__title';
     heading.textContent = title;
 
     const description = document.createElement('div');
+    description.className = 'foodtrip-address-popup__detail';
     description.textContent = detail;
 
-    container.append(heading, description);
+    container.append(badge, heading, description);
 
     return container;
   }

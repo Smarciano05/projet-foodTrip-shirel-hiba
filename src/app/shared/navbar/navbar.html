@@ -3,13 +3,19 @@
   <div class="nav-container">
 
     <!-- LOGO -->
-    <a class="brand" routerLink="/roulette">
-      <span class="brand-icon">🍜</span>
+    <a class="brand" routerLink="/">
+      <span class="brand-icon" aria-hidden="true">
+        <span class="brand-icon__monogram">F<span>T</span></span>
+        <span class="brand-icon__leaf"></span>
+      </span>
       <span class="brand-name">Food<span>Trip</span></span>
     </a>
 
     <!-- NAVIGATION -->
     <div class="links">
+      <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
+        <span>🏠</span> Accueil
+      </a>
 
       <a routerLink="/roulette" routerLinkActive="active">
         <span>🎲</span> Roulette

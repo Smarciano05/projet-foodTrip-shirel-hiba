@@ -19,10 +19,10 @@ $muted: #927d9b;
 
 .navbar {
   width: 100%;
-  background: rgba(255, 255, 255, 0.96);
-  backdrop-filter: blur(15px);
-  border-bottom: 1px solid #f0e4f2;
-  box-shadow: 0 4px 20px rgba(57, 0, 92, 0.06);
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(18px);
+  border-bottom: 1px solid rgba(57, 0, 92, 0.08);
+  box-shadow: 0 8px 28px rgba(57, 0, 92, 0.06);
 }
 
 .nav-container {
@@ -48,15 +48,42 @@ $muted: #927d9b;
 }
 
 .brand-icon {
-  width: 48px;
-  height: 48px;
+  width: 50px;
+  height: 50px;
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.7rem;
-  background: #fff0d5;
+  color: #39005c;
+  background: #f5e5f0;
+  border: 2px solid #fff;
   border-radius: 16px;
+  box-shadow: 0 6px 14px rgba(255, 134, 24, 0.16);
   transition: transform 0.25s;
+}
+
+.brand-icon__monogram {
+  font-family: 'Nunito', sans-serif;
+  font-size: 1.18rem;
+  font-weight: 900;
+  letter-spacing: -0.14em;
+  transform: translateX(-1px);
+}
+
+.brand-icon__monogram span {
+  color: #ff8618;
+}
+
+.brand-icon__leaf {
+  position: absolute;
+  top: 4px;
+  right: 3px;
+  width: 12px;
+  height: 7px;
+  background: #ffd66b;
+  border: 2px solid #fff;
+  border-radius: 12px 12px 12px 2px;
+  transform: rotate(-28deg);
 }
 
 .brand:hover .brand-icon {
@@ -91,8 +118,8 @@ $muted: #927d9b;
   padding: 11px 14px;
 
   color: $text;
-  font-size: 22px;
-  font-weight: 650;
+  font-size: 0.95rem;
+  font-weight: 700;
   text-decoration: none;
   white-space: nowrap;
 
@@ -130,7 +157,7 @@ $muted: #927d9b;
   color: $purple;
   text-decoration: none;
   font-weight: 700;
-  font-size: 22px;
+  font-size: 0.95rem;
   padding: 10px;
 
   &:hover {
@@ -149,7 +176,7 @@ $muted: #927d9b;
   background: linear-gradient(135deg, $orange, $yellow);
   color: $purple;
 
-  font-size: 17px;
+  font-size: 0.92rem;
   font-weight: 850;
   text-decoration: none;
 
@@ -178,7 +205,7 @@ $muted: #927d9b;
   background: $pink;
   border-radius: 999px;
 
-  font-size: 22px;
+  font-size: 0.92rem;
   font-weight: 700;
   text-decoration: none;
 }
@@ -206,4 +233,3 @@ $muted: #927d9b;
     border-color: #e9a6a6;
   }
 }
-

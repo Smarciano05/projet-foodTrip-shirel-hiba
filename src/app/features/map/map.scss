@@ -1,14 +1,14 @@
 :host {
   display: block;
+  width: 100%;
   min-height: 100vh;
   color: #442451;
   background: #fff0f7;
-  font-family: 'Poppins', 'Segoe UI', sans-serif;
 }
 
 .map-page {
-  max-width: 1200px;
-  margin: 0 auto;
+  width: 100%;
+  margin: 0;
   padding: 48px 24px 72px;
 }
 
@@ -29,6 +29,7 @@
   color: #39005c;
   font-size: clamp(1.8rem, 4vw, 2.8rem);
   line-height: 1.2;
+  letter-spacing: -0.03em;
 }
 
 .map-header p {
@@ -37,11 +38,12 @@
 }
 
 .map-panel {
+  width: 100%;
   padding: 24px;
-  background: #fff;
+  background: rgba(255, 255, 255, 0.72);
   border: 1px solid #f5e5f0;
-  border-radius: 20px;
-  box-shadow: 0 12px 40px rgb(57 0 92 / 7%);
+  border-radius: 24px;
+  box-shadow: 0 16px 45px rgba(57, 0, 92, 0.07);
 }
 
 .search-form {
@@ -120,8 +122,8 @@
 #map {
   z-index: 0;
   width: 100%;
-  height: min(65vh, 650px);
-  min-height: 400px;
+  height: min(72vh, 720px);
+  min-height: 460px;
   overflow: hidden;
   border: 1px solid #eaddec;
   border-radius: 14px;
@@ -130,6 +132,131 @@
 .map-attribution {
   margin: 8px 0 0;
   text-align: right;
+}
+
+:host ::ng-deep {
+  .leaflet-popup-content-wrapper {
+    overflow: hidden;
+    border-radius: 16px;
+    box-shadow: 0 14px 38px rgba(57, 0, 92, 0.18);
+  }
+
+  .leaflet-popup-content {
+    width: 260px !important;
+    margin: 0;
+  }
+
+  .leaflet-popup-tip {
+    box-shadow: 4px 4px 12px rgba(57, 0, 92, 0.12);
+  }
+
+  .foodtrip-address-popup {
+    display: grid;
+    gap: 8px;
+    padding: 16px;
+    color: #442451;
+  }
+
+  .foodtrip-address-popup__badge {
+    width: fit-content;
+    padding: 5px 9px;
+    color: #67258a;
+    background: #f5e5f0;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  .foodtrip-address-popup__title {
+    color: #39005c;
+    font-size: 1.05rem;
+  }
+
+  .foodtrip-address-popup__detail {
+    color: #927d9b;
+    font-size: 0.82rem;
+    line-height: 1.5;
+  }
+
+  .foodtrip-restaurant-popup {
+    min-width: 220px;
+    padding: 16px;
+  }
+
+  .foodtrip-restaurant-popup__address {
+    line-height: 1.45;
+  }
+
+  .foodtrip-address-marker,
+  .foodtrip-restaurant-marker {
+    background: transparent;
+    border: none;
+  }
+
+  .foodtrip-address-marker__ring {
+    display: grid;
+    place-items: center;
+    width: 52px;
+    height: 52px;
+    color: #fff;
+    background: linear-gradient(135deg, #ff8618, #ffc928);
+    border: 4px solid #fff;
+    border-radius: 50% 50% 50% 10%;
+    box-shadow: 0 8px 20px rgba(57, 0, 92, 0.25);
+    transform: rotate(-45deg);
+  }
+
+  .foodtrip-address-marker__ring span {
+    font-size: 1.65rem;
+    font-weight: 900;
+    transform: rotate(45deg);
+  }
+
+  .foodtrip-restaurant-marker__pin {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    background: #39005c;
+    border: 3px solid #fff;
+    border-radius: 50% 50% 50% 12%;
+    box-shadow: 0 7px 16px rgba(57, 0, 92, 0.28);
+    transform: rotate(-45deg);
+  }
+
+  .foodtrip-restaurant-marker__pin span {
+    font-size: 1.15rem;
+    transform: rotate(45deg);
+  }
+
+  .foodtrip-cluster {
+    display: grid;
+    place-items: center;
+  }
+
+  .foodtrip-cluster span {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    color: #fff;
+    background: #67258a;
+    border: 4px solid #fff;
+    border-radius: 50%;
+    box-shadow: 0 6px 18px rgba(57, 0, 92, 0.28);
+    font-size: 0.9rem;
+    font-weight: 900;
+  }
+
+  .foodtrip-cluster--medium span {
+    background: #ff8618;
+  }
+
+  .foodtrip-cluster--large span {
+    background: #39005c;
+  }
 }
 
 @media (max-width: 720px) {

@@ -31,6 +31,7 @@ export class DetailsRecipe implements OnInit {
   meal = signal<Meal | null>(null);
   loading = signal(true);
   error = signal(false);
+  backRoute = signal('/roulette');
 
   ingredients = computed(() => {
     const recipe = this.meal();
@@ -46,6 +47,12 @@ export class DetailsRecipe implements OnInit {
   });
 
   ngOnInit(): void {
+    this.route.queryParamMap
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((params) => {
+        this.backRoute.set(params.get('from') === 'recipes' ? '/recipes' : '/roulette');
+      });
+
     this.route.paramMap
       .pipe(
         switchMap((params) => {

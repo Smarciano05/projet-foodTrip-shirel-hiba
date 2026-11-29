@@ -1,46 +1,7 @@
 import { Component, OnDestroy, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MealApi } from '../../core/services/meal-api';
-
-interface WheelCountry {
-  name: string;
-  area: string;
-  flag: string;
-  capital?: string;
-  region?: string;
-}
-
-const VERIFIED_DESTINATIONS: WheelCountry[] = [
-  { area: 'Algerian', name: 'Algeria', flag: '🇩🇿', capital: 'Alger', region: 'Afrique' },
-  { area: 'Australian', name: 'Australia', flag: '🇦🇺', capital: 'Canberra', region: 'Océanie' },
-  { area: 'British', name: 'United Kingdom', flag: '🇬🇧', capital: 'Londres', region: 'Europe' },
-  { area: 'Canadian', name: 'Canada', flag: '🇨🇦', capital: 'Ottawa', region: 'Amérique du Nord' },
-  { area: 'Chinese', name: 'China', flag: '🇨🇳', capital: 'Pékin', region: 'Asie' },
-  { area: 'Croatian', name: 'Croatia', flag: '🇭🇷', capital: 'Zagreb', region: 'Europe' },
-  { area: 'Egyptian', name: 'Egypt', flag: '🇪🇬', capital: 'Le Caire', region: 'Afrique' },
-  { area: 'Filipino', name: 'Philippines', flag: '🇵🇭', capital: 'Manille', region: 'Asie' },
-  { area: 'Greek', name: 'Greece', flag: '🇬🇷', capital: 'Athènes', region: 'Europe' },
-  { area: 'Irish', name: 'Ireland', flag: '🇮🇪', capital: 'Dublin', region: 'Europe' },
-  { area: 'Italian', name: 'Italy', flag: '🇮🇹', capital: 'Rome', region: 'Europe' },
-  { area: 'Jamaican', name: 'Jamaica', flag: '🇯🇲', capital: 'Kingston', region: 'Amérique du Nord' },
-  { area: 'Japanese', name: 'Japan', flag: '🇯🇵', capital: 'Tokyo', region: 'Asie' },
-  { area: 'Kenyan', name: 'Kenya', flag: '🇰🇪', capital: 'Nairobi', region: 'Afrique' },
-  { area: 'Malaysian', name: 'Malaysia', flag: '🇲🇾', capital: 'Kuala Lumpur', region: 'Asie' },
-  { area: 'Mexican', name: 'Mexico', flag: '🇲🇽', capital: 'Mexico', region: 'Amérique du Nord' },
-  { area: 'Moroccan', name: 'Morocco', flag: '🇲🇦', capital: 'Rabat', region: 'Afrique' },
-  { area: 'Polish', name: 'Poland', flag: '🇵🇱', capital: 'Varsovie', region: 'Europe' },
-  { area: 'Portuguese', name: 'Portugal', flag: '🇵🇹', capital: 'Lisbonne', region: 'Europe' },
-  { area: 'Russian', name: 'Russia', flag: '🇷🇺', capital: 'Moscou', region: 'Europe' },
-  { area: 'Saudi Arabian', name: 'Saudi Arabia', flag: '🇸🇦', capital: 'Riyad', region: 'Asie' },
-  { area: 'Spanish', name: 'Spain', flag: '🇪🇸', capital: 'Madrid', region: 'Europe' },
-  { area: 'Syrian', name: 'Syria', flag: '🇸🇾', capital: 'Damas', region: 'Asie' },
-  { area: 'Thai', name: 'Thailand', flag: '🇹🇭', capital: 'Bangkok', region: 'Asie' },
-  { area: 'Tunisian', name: 'Tunisia', flag: '🇹🇳', capital: 'Tunis', region: 'Afrique' },
-  { area: 'Turkish', name: 'Turkey', flag: '🇹🇷', capital: 'Ankara', region: 'Asie' },
-  { area: 'Ukrainian', name: 'Ukraine', flag: '🇺🇦', capital: 'Kyiv', region: 'Europe' },
-  { area: 'Uruguayan', name: 'Uruguay', flag: '🇺🇾', capital: 'Montevideo', region: 'Amérique du Sud' },
-  { area: 'Vietnamese', name: 'Vietnam', flag: '🇻🇳', capital: 'Hanoï', region: 'Asie' },
-];
+import { FOOD_DESTINATIONS, FoodDestination } from '../../core/data/food-destinations';
 
 const WHEEL_COLORS = ['#39005c', '#ff8618', '#ffc928', '#67258a'];
 const SPIN_DURATION_MS = 4500;
@@ -56,8 +17,8 @@ export class Roulette implements OnDestroy {
 
   rotation = 0;
 
-  countries = signal<WheelCountry[]>(VERIFIED_DESTINATIONS);
-  selectedCountry = signal<WheelCountry | null>(null);
+  countries = signal<FoodDestination[]>(FOOD_DESTINATIONS);
+  selectedCountry = signal<FoodDestination | null>(null);
   centerFlag = signal('🌍');
 
   meals = signal<any[]>([]);
@@ -65,7 +26,7 @@ export class Roulette implements OnDestroy {
   noMeals = signal(false);
   mealError = signal(false);
   spinning = signal(false);
-  wheelCountries = signal<WheelCountry[]>(VERIFIED_DESTINATIONS);
+  wheelCountries = signal<FoodDestination[]>(FOOD_DESTINATIONS);
 
   private flagTimer?: ReturnType<typeof setTimeout>;
   private spinTimer?: ReturnType<typeof setTimeout>;
@@ -132,8 +93,8 @@ export class Roulette implements OnDestroy {
   }
 
   private animateCenterFlag(
-    countries: WheelCountry[],
-    selected: WheelCountry,
+    countries: FoodDestination[],
+    selected: FoodDestination,
     startedAt: number,
   ): void {
     const elapsed = Date.now() - startedAt;
@@ -155,7 +116,7 @@ export class Roulette implements OnDestroy {
     );
   }
 
-  private finishSpin(country: WheelCountry): void {
+  private finishSpin(country: FoodDestination): void {
     if (this.flagTimer) {
       clearTimeout(this.flagTimer);
     }
@@ -166,7 +127,7 @@ export class Roulette implements OnDestroy {
     this.loadMeals(country);
   }
 
-  private loadMeals(country: WheelCountry): void {
+  private loadMeals(country: FoodDestination): void {
     const cachedMeals = this.mealsByArea.get(country.area);
     if (cachedMeals) {
       this.meals.set(cachedMeals);

@@ -1,12 +1,15 @@
 :root {
-  --primary: #c2410c;
-  --primary-dark: #9a3412;
-  --primary-soft: #ffedd5;
-  --bg: #fffaf3;
+  --primary: #ff8618;
+  --primary-dark: #ed7410;
+  --primary-soft: #fff0f7;
+  --bg: #fff0f7;
   --surface: #ffffff;
-  --text: #292524;
-  --muted: #78716c;
-  --border: #e7e5e4;
+  --text: #442451;
+  --muted: #927d9b;
+  --border: #eee4f2;
+  --navy: #39005c;
+  --mint: #f5e5f0;
+  --yellow: #ffc928;
   --danger: #b91c1c;
   --danger-soft: #fee2e2;
   --success: #15803d;
@@ -23,16 +26,30 @@
 
 body {
   margin: 0;
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-family: 'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
   background: var(--bg);
   color: var(--text);
   line-height: 1.5;
 }
 
+h1,
+h2,
+h3,
+.brand-name {
+  font-family: 'Nunito', 'DM Sans', sans-serif;
+  letter-spacing: -0.025em;
+}
+
+::selection {
+  color: #39005c;
+  background: #ffc928;
+}
+
 main {
-  max-width: 1000px;
+  width: 100%;
+  max-width: none;
   margin: 0 auto;
-  padding: 2rem 1.25rem 4rem;
+  padding: 0;
 }
 
 h1 {
