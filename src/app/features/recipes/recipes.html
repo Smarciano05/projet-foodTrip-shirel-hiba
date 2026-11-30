@@ -1,47 +1,54 @@
-<main class="recipes-page">
-  <header class="recipes-hero">
-    <span class="eyebrow">LE CARNET DES GOURMANDS</span>
-    <h1>Une envie de quoi <span>aujourd'hui ?</span></h1>
-    <p>
-      Trouve l'inspiration parmi les cuisines du monde : recherche un plat,
-      choisis tes ingrédients ou filtre par pays et catégorie.
-    </p>
-    <div class="hero-stamps" aria-hidden="true">
-      <span>🍋</span><span>🌿</span><span>🍅</span>
+<section class="recipes-hero">
+  <div class="container recipes-hero__inner">
+    <div class="page-hero">
+      <span class="eyebrow">Recettes du monde</span>
+      <h1>Une envie de quoi <em>aujourd'hui ?</em></h1>
+      <p>
+        Recherche un plat, choisis un ingrédient ou filtre par pays et par catégorie :
+        des centaines de recettes traditionnelles t'attendent.
+      </p>
     </div>
-  </header>
+    <button type="button" class="btn btn--dark btn--lg surprise" (click)="surpriseMe()" [disabled]="surprising()">
+      @if (surprising()) {
+        <span class="spinner" aria-hidden="true"></span> Tirage…
+      } @else {
+        <span aria-hidden="true">✨</span> Surprends-moi
+      }
+    </button>
+  </div>
+</section>
 
-  <section class="search-panel" aria-label="Recherche de recettes">
-    <div class="search-heading">
-      <span class="search-heading__icon" aria-hidden="true">⌕</span>
-      <div>
-        <h2>Ta prochaine recette</h2>
-        <p>Chaque filtre précise les recettes recherchées. Plusieurs filtres sélectionnés doivent tous correspondre.</p>
-      </div>
-    </div>
-
+<div class="container recipes-body">
+  <section class="search-panel card" aria-label="Recherche de recettes">
     <form class="recipe-search" (ngSubmit)="searchRecipes()">
-      <label class="name-field">
+      <label class="field name-field">
         <span>Nom du plat</span>
         <input
           type="search"
           name="name"
           [(ngModel)]="name"
-          placeholder="Ex. lasagnes, curry, pancakes..."
+          placeholder="Ex. lasagne, curry, pancakes…"
         />
       </label>
 
-      <label>
+      <label class="field">
         <span>Ingrédient</span>
-        <select name="ingredient" [(ngModel)]="selectedIngredient" [disabled]="loadingFilters()">
-          <option value="">Tous les ingrédients</option>
+        <input
+          type="search"
+          name="ingredient"
+          list="ingredient-list"
+          [(ngModel)]="selectedIngredient"
+          [disabled]="loadingFilters()"
+          [placeholder]="loadingFilters() ? 'Chargement…' : 'Ex. Chicken, Garlic…'"
+        />
+        <datalist id="ingredient-list">
           @for (ingredient of ingredients(); track ingredient) {
-            <option [value]="ingredient">{{ ingredient }}</option>
+            <option [value]="ingredient"></option>
           }
-        </select>
+        </datalist>
       </label>
 
-      <label>
+      <label class="field">
         <span>Pays / cuisine</span>
         <select name="area" [(ngModel)]="selectedArea" [disabled]="loadingFilters()">
           <option value="">Tous les pays</option>
@@ -51,7 +58,7 @@
         </select>
       </label>
 
-      <label>
+      <label class="field">
         <span>Type de plat</span>
         <select name="category" [(ngModel)]="selectedCategory" [disabled]="loadingFilters()">
           <option value="">Toutes les catégories</option>
@@ -62,85 +69,102 @@
       </label>
 
       <div class="search-actions">
-        <button class="search-button" type="submit" [disabled]="loading()">
+        <button class="btn btn--primary btn--lg" type="submit" [disabled]="loading()">
           @if (loading()) {
-            Recherche en cours…
+            <span class="spinner" aria-hidden="true"></span> Recherche…
           } @else {
-            <span aria-hidden="true">⌕</span> Trouver une recette
+            Rechercher
           }
         </button>
-        <button class="clear-button" type="button" (click)="clearFilters()">Tout effacer</button>
+        <button class="btn btn--ghost btn--lg" type="button" (click)="clearFilters()">Effacer</button>
       </div>
     </form>
 
+    @if (categories().length) {
+      <div class="quick-cats" aria-label="Catégories rapides">
+        @for (category of categories(); track category) {
+          <button
+            type="button"
+            class="cat-chip"
+            [class.is-active]="selectedCategory === category"
+            [attr.aria-pressed]="selectedCategory === category"
+            (click)="searchCategory(category)"
+          >{{ category }}</button>
+        }
+      </div>
+    }
+
     @if (error()) {
-      <p class="search-message search-message--error" role="alert">{{ error() }}</p>
+      <p class="alert alert--error" role="alert">{{ error() }}</p>
     }
   </section>
 
-  <section class="results-section" aria-live="polite">
-    <div class="results-heading">
-      <div>
-        <span class="eyebrow">À TABLE !</span>
-        <h2>
-          @if (searched()) {
-            Résultats de ta recherche
-          } @else {
-            Explore les recettes
-          }
-        </h2>
-      </div>
-      @if (recipes().length) {
-        <span class="result-count">{{ recipes().length }} recette(s)</span>
+  <section class="results" aria-live="polite">
+    <div class="results__head">
+      <h2>
+        @if (searched()) { Résultats de ta recherche } @else { Explore les recettes }
+      </h2>
+      @if (recipes().length && !loading()) {
+        <span class="chip chip--paprika">{{ recipes().length }} recette{{ recipes().length > 1 ? 's' : '' }}</span>
       }
     </div>
 
     @if (loading()) {
-      <div class="results-state">
-        <span aria-hidden="true">🥄</span>
-        <h3>On cherche la bonne recette…</h3>
-        <p>Un petit tour du monde des saveurs.</p>
+      <div class="card-grid">
+        @for (i of [1, 2, 3, 4, 5, 6, 7, 8]; track i) {
+          <div class="skeleton-card">
+            <div class="skeleton"></div>
+            <div><span class="skeleton skeleton-line"></span><span class="skeleton skeleton-line skeleton-line--short"></span></div>
+          </div>
+        }
       </div>
     } @else if (recipes().length) {
-      <div class="recipe-grid">
-        @for (recipe of recipes(); track recipe.idMeal) {
-          <article class="recipe-card">
-            <a
-              class="recipe-card__image"
-              [routerLink]="['/details-recipes', recipe.idMeal]"
-              [queryParams]="{ from: 'recipes' }"
-            >
+      <div class="card-grid">
+        @for (recipe of recipes(); track recipe.idMeal; let i = $index) {
+          <article class="meal-card" [style.animation-delay.ms]="i < 12 ? i * 40 : 0">
+            <div class="meal-card__media">
               <img [src]="recipe.strMealThumb" [alt]="recipe.strMeal" loading="lazy" />
-              <span class="image-label">À découvrir</span>
-            </a>
-            <div class="recipe-card__content">
-              <h3>{{ recipe.strMeal }}</h3>
               @if (recipe.strArea) {
-                <p class="recipe-card__origin">{{ areaLabel(recipe.strArea) }}</p>
+                <span class="chip chip--glass">{{ areaLabel(recipe.strArea) }}</span>
+              }
+            </div>
+            <button
+              type="button"
+              class="fav-btn meal-card__fav"
+              [class.is-on]="favorites.isFavorite(recipe.idMeal)"
+              [disabled]="favorites.isBusy(recipe.idMeal)"
+              [attr.aria-pressed]="favorites.isFavorite(recipe.idMeal)"
+              [attr.aria-label]="(favorites.isFavorite(recipe.idMeal) ? 'Retirer des favoris : ' : 'Ajouter aux favoris : ') + recipe.strMeal"
+              (click)="toggleFavorite(recipe)"
+            >{{ favorites.isFavorite(recipe.idMeal) ? '♥' : '♡' }}</button>
+            <div class="meal-card__body">
+              <h3>{{ recipe.strMeal }}</h3>
+              @if (recipe.strCategory) {
+                <span class="chip">{{ recipe.strCategory }}</span>
               }
               <a
-                class="recipe-card__link"
+                class="meal-card__link meal-card__stretch"
                 [routerLink]="['/details-recipes', recipe.idMeal]"
                 [queryParams]="{ from: 'recipes' }"
-              >
-                Voir la fiche recette <span aria-hidden="true">→</span>
-              </a>
+              >Voir la recette</a>
             </div>
           </article>
         }
       </div>
     } @else if (searched() && !error()) {
-      <div class="results-state">
-        <span aria-hidden="true">🧺</span>
+      <div class="state">
+        <span class="state__icon" aria-hidden="true">🧺</span>
         <h3>Aucune recette trouvée</h3>
-        <p>Essaie d'élargir tes critères ou de choisir un autre ingrédient.</p>
+        <p>Les filtres combinés doivent tous correspondre. Essaie d'en retirer un ou de chercher en anglais (ex. « chicken »).</p>
+        <button type="button" class="btn btn--ghost" (click)="clearFilters()">Réinitialiser la recherche</button>
       </div>
-    } @else {
-      <div class="results-state results-state--welcome">
-        <span aria-hidden="true">🥑</span>
+    } @else if (!searched()) {
+      <div class="state state--welcome">
+        <span class="state__icon" aria-hidden="true">🥑</span>
         <h3>À toi de choisir les saveurs</h3>
-        <p>Recherche un plat ou combine les filtres pour trouver ta prochaine recette.</p>
+        <p>Tape un nom de plat, clique sur une catégorie ci-dessus ou laisse-toi surprendre.</p>
+        <button type="button" class="btn btn--primary" (click)="surpriseMe()" [disabled]="surprising()">Une recette au hasard</button>
       </div>
     }
   </section>
-</main>
+</div>

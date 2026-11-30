@@ -1,70 +1,47 @@
-
-<nav class="navbar">
-  <div class="nav-container">
-
-    <!-- LOGO -->
-    <a class="brand" routerLink="/">
-      <span class="brand-icon" aria-hidden="true">
-        <span class="brand-icon__monogram">F<span>T</span></span>
-        <span class="brand-icon__leaf"></span>
-      </span>
-      <span class="brand-name">Food<span>Trip</span></span>
+<header class="navbar" [class.is-open]="menuOpen()">
+  <div class="container navbar__inner">
+    <a class="brand" routerLink="/" aria-label="Food Trip, accueil">
+      <img src="foodtrip.svg" alt="" width="38" height="38" />
+      <span class="brand__name">Food <em>Trip</em></span>
     </a>
 
-    <!-- NAVIGATION -->
-    <div class="links">
-      <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
-        <span>🏠</span> Accueil
-      </a>
+    <button
+      type="button"
+      class="burger"
+      (click)="toggleMenu()"
+      [attr.aria-expanded]="menuOpen()"
+      aria-controls="main-menu"
+      [attr.aria-label]="menuOpen() ? 'Fermer le menu' : 'Ouvrir le menu'"
+    >
+      <span></span><span></span><span></span>
+    </button>
 
-      <a routerLink="/roulette" routerLinkActive="active">
-        <span>🎲</span> Roulette
-      </a>
+    <nav id="main-menu" class="menu" aria-label="Navigation principale">
+      <div class="menu__links">
+        @for (link of links; track link.path) {
+          <a [routerLink]="link.path" routerLinkActive="is-active">
+            <span class="menu__icon" aria-hidden="true">{{ link.icon }}</span>
+            {{ link.label }}
+          </a>
+        }
+      </div>
 
-      <a routerLink="/recipes" routerLinkActive="active">
-        <span>🍳</span> Recettes
-      </a>
-
-      <a routerLink="/map" routerLinkActive="active">
-        <span>📍</span> Restaurants
-      </a>
-
-      <a routerLink="/journal" routerLinkActive="active">
-        <span>📔</span> Mon carnet
-      </a>
-
-    </div>
-
-    <!-- COMPTE -->
-    <div class="account">
-
-      @if (auth.isLoggedIn()) {
-
-        <a routerLink="/profile" class="profile-link">
-          <span class="user-icon">👤</span>
-          {{ auth.user()?.name }}
-        </a>
-
-        <button
-          type="button"
-          class="logout-btn"
-          (click)="auth.logout()">
-          Déconnexion
-        </button>
-
-      } @else {
-
-        <a routerLink="/login" class="login-link">
-          Connexion
-        </a>
-
-        <a routerLink="/register" class="cta">
-          S'inscrire <span>→</span>
-        </a>
-
-      }
-
-    </div>
-
+      <div class="menu__account">
+        @if (auth.isLoggedIn()) {
+          <a routerLink="/profile" routerLinkActive="is-active" class="profile">
+            <span class="avatar" aria-hidden="true">{{ initial() }}</span>
+            <span class="profile__name">{{ auth.user()?.name }}</span>
+          </a>
+          <button type="button" class="btn btn--ghost btn--sm" (click)="logout()">Déconnexion</button>
+        } @else {
+          <a routerLink="/login" class="btn btn--ghost btn--sm">Connexion</a>
+          <a routerLink="/register" class="btn btn--primary btn--sm">Créer un compte</a>
+        }
+      </div>
+    </nav>
   </div>
-</nav>
+</header>
+
+@if (menuOpen()) {
+  <div class="backdrop" (click)="menuOpen.set(false)" aria-hidden="true"></div>
+}

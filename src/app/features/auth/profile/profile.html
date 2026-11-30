@@ -1,32 +1,87 @@
-<section class="auth">
-  <h1>Mon profil</h1>
-
+<section class="container page profile">
   @if (loading()) {
-  <p>Chargement...</p>
+    <div class="profile-head card">
+      <div class="skeleton avatar-skeleton"></div>
+      <div class="skeleton-stack">
+        <div class="skeleton" style="height: 28px; width: 220px"></div>
+        <div class="skeleton" style="height: 16px; width: 160px"></div>
+      </div>
+    </div>
   } @else {
-  <form [formGroup]="form" (ngSubmit)="save()">
-    <label>
-      Nom
-      <input type="text" formControlName="name" />
-    </label>
-    @if (form.controls.name.touched && form.controls.name.invalid) {
-    <p class="error">Le nom est obligatoire.</p>
-    }
+    <header class="profile-head card">
+      <span class="avatar" aria-hidden="true">{{ initial() }}</span>
+      <div class="profile-head__info">
+        <span class="eyebrow">Mon profil</span>
+        <h1>{{ auth.user()?.name }}</h1>
+        <p>{{ auth.user()?.email }}</p>
+      </div>
+      <div class="profile-head__flags" aria-label="Derniers pays goûtés">
+        @for (flag of recentFlags(); track $index) {
+          <span>{{ flag }}</span>
+        }
+      </div>
+    </header>
 
-    <label>
-      Email
-      <input type="email" formControlName="email" />
-    </label>
-    @if (form.controls.email.touched && form.controls.email.invalid) {
-    <p class="error">Entrez un email valide.</p>
-    }
+    <div class="stats">
+      <a routerLink="/journal" class="stat card">
+        <span class="stat__icon" aria-hidden="true">❤</span>
+        <strong>{{ stats().favorites }}</strong>
+        <span>plat(s) favori(s)</span>
+      </a>
+      <a routerLink="/journal" class="stat card">
+        <span class="stat__icon stat__icon--saffron" aria-hidden="true">🌍</span>
+        <strong>{{ stats().tasted }}</strong>
+        <span>pays goûté(s)</span>
+      </a>
+      <a routerLink="/journal" class="stat card">
+        <span class="stat__icon stat__icon--cardamom" aria-hidden="true">✎</span>
+        <strong>{{ stats().notes }}</strong>
+        <span>note(s) de dégustation</span>
+      </a>
+    </div>
 
-    @if (message()) { <p class="success">{{ message() }}</p> }
-    @if (error()) { <p class="error">{{ error() }}</p> }
+    <div class="grid">
+      <form class="card panel" [formGroup]="form" (ngSubmit)="save()" novalidate>
+        <h2>Informations personnelles</h2>
+        <p class="panel__lead">Ces informations sont visibles uniquement par toi.</p>
 
-    <button type="submit">Enregistrer</button>
-  </form>
+        <label class="field">
+          <span>Nom</span>
+          <input type="text" formControlName="name" autocomplete="name" />
+          @if (form.controls.name.touched && form.controls.name.invalid) {
+            <small class="field-error">Le nom est obligatoire (40 caractères max).</small>
+          }
+        </label>
 
-  <button type="button" (click)="logout()">Se déconnecter</button>
+        <label class="field">
+          <span>Email</span>
+          <input type="email" formControlName="email" autocomplete="email" />
+          @if (form.controls.email.touched && form.controls.email.invalid) {
+            <small class="field-error">Entre une adresse email valide.</small>
+          }
+        </label>
+
+        @if (message()) { <p class="alert alert--success" role="status">{{ message() }}</p> }
+        @if (error()) { <p class="alert alert--error" role="alert">{{ error() }}</p> }
+
+        <div class="panel__actions">
+          <button type="submit" class="btn btn--primary" [disabled]="saving() || form.pristine">
+            @if (saving()) {
+              <span class="spinner" aria-hidden="true"></span> Enregistrement…
+            } @else {
+              Enregistrer les modifications
+            }
+          </button>
+        </div>
+      </form>
+
+      <aside class="card panel panel--side">
+        <h2>Raccourcis</h2>
+        <a routerLink="/roulette" class="shortcut">🎲 <span>Lancer la roulette</span></a>
+        <a routerLink="/journal" class="shortcut">📔 <span>Ouvrir mon carnet</span></a>
+        <a routerLink="/recipes" class="shortcut">🍲 <span>Chercher une recette</span></a>
+        <button type="button" class="btn btn--ghost btn--block logout" (click)="logout()">Se déconnecter</button>
+      </aside>
+    </div>
   }
 </section>

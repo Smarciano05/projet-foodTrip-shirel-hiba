@@ -1,198 +1,203 @@
-
-<div class="roulette-page">
-
-  <header class="roulette-header">
-    <span class="eyebrow">FOODTRIP · WORLD FOOD</span>
-
-    <h1>Et si on voyageait dans l'assiette ?</h1>
-
-    <p>
-      Laisse le hasard choisir une destination et découvre
-      les spécialités culinaires du monde.
-    </p>
-  </header>
-
-  <main>
-
-    <div class="roulette-container">
-
-      <div class="roulette-intro">
-        <span>DESTINATION AU HASARD</span>
-        <h2>Quelle cuisine vas-tu découvrir ?</h2>
-      </div>
-
-      <div class="wheel-wrapper">
-
-        <div class="pointer">▼</div>
-
-        <div
-          class="wheel"
-          [style.transform]="'rotate(' + rotation + 'deg)'"
-          [style.background]="wheelBackground"
-        >
-
-        </div>
-
-        <div
-          class="wheel-center"
-          [class.is-spinning]="spinning()"
-          [attr.aria-label]="selectedCountry()?.name ?? 'Drapeau du pays sélectionné'"
-          aria-live="polite"
-        >
-          <span>{{ centerFlag() }}</span>
-        </div>
-
-      </div>
+<section class="stage">
+  <div class="container stage__inner">
+    <div class="stage__intro">
+      <span class="eyebrow">Roulette culinaire</span>
+      <h1>Et si on voyageait <em>dans l'assiette&nbsp;?</em></h1>
+      <p>
+        Fais tourner la roue : le hasard choisit une destination parmi
+        {{ countries().length }} pays, et on te sert ses spécialités.
+      </p>
 
       <button
-        class="spin-button"
+        type="button"
+        class="btn btn--primary btn--lg spin-btn"
         (click)="spinWheel()"
-        [disabled]="spinning() || loadingMeals()"
+        [disabled]="spinning()"
       >
         @if (spinning()) {
-          La roulette tourne...
-        } @else if (loadingMeals()) {
-          Chargement des recettes...
+          <span class="spinner" aria-hidden="true"></span> La roue tourne…
+        } @else if (spinCount()) {
+          ↻ Relancer la roulette
         } @else {
-          <span>✦</span> Lancer la roulette
+          ✦ Lancer la roulette
         }
       </button>
 
-      <p class="loading-text">{{ countries().length }} destinations culinaires disponibles</p>
+      @if (journalMessage()) {
+        <p class="journal-hint" role="status">
+          {{ journalMessage() }} <a routerLink="/login" [queryParams]="{ returnUrl: '/roulette' }">Se connecter</a>
+        </p>
+      }
 
+      <ul class="how" aria-label="Comment ça marche">
+        <li><span>1</span> Lance la roue</li>
+        <li><span>2</span> Découvre le pays</li>
+        <li><span>3</span> Cuisine ses plats</li>
+      </ul>
     </div>
 
-    @if (spinning()) {
-      <div class="status-message">
-        <span>✈️</span>
-        Recherche de ta prochaine destination...
+    <div class="wheel-wrap" [class.is-spinning]="spinning()">
+      <div class="pointer" aria-hidden="true"></div>
+
+      <div
+        class="wheel"
+        [style.transform]="'rotate(' + rotation + 'deg)'"
+        [style.background]="wheelBackground"
+        aria-hidden="true"
+      >
+        @for (country of wheelCountries(); track country.code; let i = $index) {
+          <span
+            class="wheel__label"
+            [style.transform]="'rotate(' + (i * segmentAngle() + segmentAngle() / 2) + 'deg)'"
+          ><i>{{ country.flag }}</i></span>
+        }
       </div>
-    }
 
-    @if (selectedCountry(); as country) {
+      <button
+        type="button"
+        class="wheel-center"
+        (click)="spinWheel()"
+        [disabled]="spinning()"
+        [attr.aria-label]="selectedCountry()?.name ?? 'Lancer la roulette'"
+        aria-live="polite"
+      >
+        <span>{{ centerFlag() }}</span>
+      </button>
+    </div>
+  </div>
+</section>
 
-      <section class="country-result">
+@if (selectedCountry(); as country) {
+  <section id="destination" class="container destination">
+    <!-- ============ FICHE PAYS ============ -->
+    <article class="country-card">
+      <div class="country-card__flag">
+        @if (countryInfo()?.flags?.svg) {
+          <img [src]="countryInfo()!.flags!.svg" [alt]="'Drapeau : ' + country.name" />
+        } @else {
+          <span aria-hidden="true">{{ country.flag }}</span>
+        }
+      </div>
 
-        <div class="result-heading">
-          <span class="eyebrow">TA PROCHAINE DESTINATION</span>
-
-          <h2>
-            {{ country.flag }}
-            {{ country.name }}
-          </h2>
-
-          <p>
-            Prépare-toi à découvrir les saveurs de ce pays.
-          </p>
-        </div>
-
-        <div class="country-infos">
-
-          <div class="info-item">
-            <span>📍</span>
-            <div>
-              <small>Capitale</small>
-              <strong>{{ country.capital || 'Non renseignée' }}</strong>
-            </div>
-          </div>
-
-          <div class="info-item">
-            <span>🌎</span>
-            <div>
-              <small>Continent</small>
-              <strong>{{ country.region || 'Non renseigné' }}</strong>
-            </div>
-          </div>
-
-        </div>
-
-        <div class="meals-heading">
-          <span class="eyebrow">SPÉCIALITÉS LOCALES</span>
-          <h3>Les saveurs à découvrir</h3>
-          <p>Voici quelques plats typiques de cette destination.</p>
-        </div>
-
-        @if (loadingMeals()) {
-          <div class="loading-meals">
-            <span>🍽️</span>
-            <p>Nous recherchons les spécialités culinaires...</p>
-          </div>
+      <div class="country-card__body">
+        <span class="eyebrow">Ta prochaine destination</span>
+        <h2>{{ country.name }}</h2>
+        @if (countryInfo()?.nativeName && countryInfo()!.nativeName !== country.name) {
+          <p class="native">{{ countryInfo()!.nativeName }}</p>
         }
 
-        @else if (noMeals()) {
-          <div class="empty-state">
-            <span>🍴</span>
-            <h3>Aucun plat disponible</h3>
-            <p>Essaie une nouvelle destination !</p>
+        <dl class="facts">
+          <div>
+            <dt>Capitale</dt>
+            <dd>{{ country.capital || countryInfo()?.capital || 'Non renseignée' }}</dd>
           </div>
-        }
-
-        @else if (mealError()) {
-          <div class="empty-state">
-            <span>⚠️</span>
-            <h3>Impossible de charger les recettes</h3>
-            <p>Le pays reste disponible. Réessaie dans un instant.</p>
+          <div>
+            <dt>Continent</dt>
+            <dd>{{ country.region || countryInfo()?.region || 'Non renseigné' }}</dd>
           </div>
-        }
-
-        @else {
-
-          <div class="meals-grid">
-
-            @for (meal of meals(); track meal.idMeal) {
-
-              <article class="meal-card">
-
-                <div class="meal-image">
-                  <img
-                    [src]="meal.strMealThumb"
-                    [alt]="meal.strMeal"
-                    loading="lazy"
-                  />
-
-                  <span class="meal-country">
-                    {{ country.flag }} {{ country.name }}
-                  </span>
-                </div>
-
-                <div class="meal-content">
-
-                  <h4>{{ meal.strMeal }}</h4>
-
-                  <p>
-                    Découvre cette spécialité et ses saveurs.
-                  </p>
-
-                  <a
-                    class="recipe-link"
-                    [routerLink]="['/details-recipes', meal.idMeal]"
-                  >
-                    Découvrir la recette
-                  </a>
-
-
-                </div>
-
-              </article>
-
+          @if (loadingInfo()) {
+            <div><dt>Population</dt><dd><span class="skeleton fact-skeleton"></span></dd></div>
+            <div><dt>Langues</dt><dd><span class="skeleton fact-skeleton"></span></dd></div>
+          } @else if (countryInfo(); as info) {
+            @if (info.population) {
+              <div><dt>Population</dt><dd>{{ info.population | number: '1.0-0' : 'fr' }}</dd></div>
             }
+            @if (languages()) {
+              <div><dt>Langue(s)</dt><dd>{{ languages() }}</dd></div>
+            }
+            @if (currency()) {
+              <div><dt>Monnaie</dt><dd>{{ currency() }}</dd></div>
+            }
+            @if (info.subregion) {
+              <div><dt>Région</dt><dd>{{ info.subregion }}</dd></div>
+            }
+          }
+        </dl>
 
+        <div class="country-card__actions">
+          <a class="btn btn--dark" routerLink="/recipes" [queryParams]="{ area: country.area }">Toutes ses recettes</a>
+          <a class="btn btn--ghost" routerLink="/map" [queryParams]="{ cuisine: country.area }">Restaurants de cette cuisine</a>
+        </div>
+      </div>
+    </article>
+
+    <!-- ============ PLATS ============ -->
+    <div class="meals-head">
+      <div>
+        <span class="eyebrow">Spécialités locales</span>
+        <h2>Les saveurs à découvrir</h2>
+      </div>
+      @if (meals().length) {
+        <span class="chip chip--paprika">{{ meals().length }} plat{{ meals().length > 1 ? 's' : '' }}</span>
+      }
+    </div>
+
+    @if (loadingMeals()) {
+      <div class="card-grid">
+        @for (i of [1, 2, 3, 4]; track i) {
+          <div class="skeleton-card">
+            <div class="skeleton"></div>
+            <div><span class="skeleton skeleton-line"></span><span class="skeleton skeleton-line skeleton-line--short"></span></div>
           </div>
-
         }
+      </div>
+    } @else if (mealError()) {
+      <div class="state">
+        <span class="state__icon" aria-hidden="true">⚠️</span>
+        <h3>Impossible de charger les recettes</h3>
+        <p>Le service TheMealDB ne répond pas pour le moment.</p>
+        <button type="button" class="btn btn--primary" (click)="retryMeals()">Réessayer</button>
+      </div>
+    } @else if (noMeals()) {
+      <div class="state">
+        <span class="state__icon" aria-hidden="true">🍴</span>
+        <h3>Aucun plat disponible</h3>
+        <p>Pas encore de recette pour cette destination. Tente ta chance à nouveau !</p>
+        <button type="button" class="btn btn--primary" (click)="spinWheel()">Relancer la roulette</button>
+      </div>
+    } @else {
+      <div class="card-grid">
+        @for (meal of visibleMeals(); track meal.idMeal; let i = $index) {
+          <article class="meal-card" [style.animation-delay.ms]="i * 60">
+            <div class="meal-card__media">
+              <img [src]="meal.strMealThumb" [alt]="meal.strMeal" loading="lazy" />
+              <span class="chip chip--glass">{{ country.flag }} {{ country.name }}</span>
+            </div>
+            <button
+              type="button"
+              class="fav-btn meal-card__fav"
+              [class.is-on]="favorites.isFavorite(meal.idMeal)"
+              [disabled]="favorites.isBusy(meal.idMeal)"
+              [attr.aria-pressed]="favorites.isFavorite(meal.idMeal)"
+              [attr.aria-label]="(favorites.isFavorite(meal.idMeal) ? 'Retirer des favoris : ' : 'Ajouter aux favoris : ') + meal.strMeal"
+              (click)="toggleFavorite(meal)"
+            >{{ favorites.isFavorite(meal.idMeal) ? '♥' : '♡' }}</button>
+            <div class="meal-card__body">
+              <h3>{{ meal.strMeal }}</h3>
+              <a
+                class="meal-card__link meal-card__stretch"
+                [routerLink]="['/details-recipes', meal.idMeal]"
+                [queryParams]="{ from: 'roulette' }"
+              >Découvrir la recette</a>
+            </div>
+          </article>
+        }
+      </div>
 
-        <button
-          class="another-spin"
-          (click)="spinWheel()"
-          [disabled]="spinning()"
-        >
-          ↻ Découvrir un autre pays
-        </button>
-
-      </section>
-
+      @if (meals().length > visibleMeals().length) {
+        <div class="more">
+          <button type="button" class="btn btn--ghost" (click)="showAllMeals.set(true)">
+            Voir les {{ meals().length - visibleMeals().length }} autres plats
+          </button>
+        </div>
+      }
     }
 
-  </main>
-
-</div>
+    <div class="again">
+      <p>Pas convaincu·e ? Le monde est grand.</p>
+      <button type="button" class="btn btn--primary btn--lg" (click)="spinWheel()" [disabled]="spinning()">
+        ↻ Découvrir un autre pays
+      </button>
+    </div>
+  </section>
+}

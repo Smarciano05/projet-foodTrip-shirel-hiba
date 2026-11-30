@@ -1,12 +1,14 @@
 import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { forkJoin } from 'rxjs';
 import { FOOD_DESTINATIONS } from '../../core/data/food-destinations';
 import { MealApi, MealSummary } from '../../core/services/meal-api';
 import { RecipeSearchState } from '../../core/services/recipe-search-state';
+import { ToastService } from '../../core/services/toast';
+import { FavoritesStore } from '../journal/favorites-store';
 
 @Component({
   selector: 'app-recipes',
@@ -19,6 +21,10 @@ export class Recipes implements OnInit {
   private readonly mealApi = inject(MealApi);
   private readonly searchState = inject(RecipeSearchState);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  private readonly toast = inject(ToastService);
+  readonly favorites = inject(FavoritesStore);
   private searchId = 0;
 
   readonly areas = FOOD_DESTINATIONS;
@@ -29,6 +35,7 @@ export class Recipes implements OnInit {
   readonly loading = signal(false);
   readonly loadingFilters = signal(true);
   readonly error = signal('');
+  readonly surprising = signal(false);
 
   name = '';
   selectedArea = '';
@@ -43,6 +50,17 @@ export class Recipes implements OnInit {
     this.selectedIngredient = saved.ingredient;
     this.recipes.set(saved.recipes);
     this.searched.set(saved.searched);
+    this.favorites.refresh();
+
+    // Arrivée depuis la roulette : /recipes?area=Italian
+    const area = this.route.snapshot.queryParamMap.get('area');
+    if (area && FOOD_DESTINATIONS.some((destination) => destination.area === area)) {
+      this.name = '';
+      this.selectedIngredient = '';
+      this.selectedCategory = '';
+      this.selectedArea = area;
+      this.searchRecipes();
+    }
 
     forkJoin({
       categories: this.mealApi.categories(),
@@ -132,5 +150,39 @@ export class Recipes implements OnInit {
   areaLabel(area: string): string {
     const destination = FOOD_DESTINATIONS.find((country) => country.area === area);
     return destination ? `${destination.flag} ${destination.name}` : area;
+  }
+
+  /** Raccourci : recherche directe par catégorie. */
+  searchCategory(category: string): void {
+    this.selectedCategory = this.selectedCategory === category ? '' : category;
+    if (!this.selectedCategory && !this.name.trim() && !this.selectedArea && !this.selectedIngredient) {
+      this.clearFilters();
+      return;
+    }
+    this.searchRecipes();
+  }
+
+  /** Ouvre une recette au hasard (TheMealDB random.php). */
+  surpriseMe(): void {
+    this.surprising.set(true);
+    this.mealApi
+      .random()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: ([meal]) => {
+          this.surprising.set(false);
+          if (meal) {
+            this.router.navigate(['/details-recipes', meal.idMeal], { queryParams: { from: 'recipes' } });
+          }
+        },
+        error: () => {
+          this.surprising.set(false);
+          this.toast.error('Impossible de tirer une recette au hasard. Réessaie.');
+        },
+      });
+  }
+
+  toggleFavorite(recipe: MealSummary): void {
+    this.favorites.toggle(recipe, recipe.strArea ? this.areaLabel(recipe.strArea) : '');
   }
 }

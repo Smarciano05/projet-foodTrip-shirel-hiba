@@ -1,14 +1,17 @@
 
 import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
-import { AfterViewInit, Component, OnDestroy } from '@angular/core';
+import { AfterViewInit, Component, OnDestroy, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Observable, catchError, throwError } from 'rxjs';
+import { ActivatedRoute } from '@angular/router';
+import { Observable, Subject, Subscription, TimeoutError, catchError, debounceTime, distinctUntilChanged, map, of, switchMap, throwError, timeout, timer } from 'rxjs';
 import * as L from 'leaflet';
 import 'leaflet.markercluster';
 
 interface CuisineOption {
   label: string;
   tag: string;
+  /** Cuisine TheMealDB correspondante (lien depuis la roulette) */
+  area?: string;
 }
 
 interface AddressSearchResult {
@@ -27,7 +30,24 @@ interface AddressSearchResult {
   }>;
 }
 
+/** Réponse de l'API Adresse (api-adresse.data.gouv.fr) */
+interface BanSearchResult {
+  features?: Array<{
+    geometry: { coordinates: [number, number] };
+    properties: { label: string; context?: string; type?: string };
+  }>;
+}
+
+interface PlaceSuggestion {
+  label: string;
+  detail: string;
+  lat: number;
+  lon: number;
+  source: 'API Adresse' | 'Photon';
+}
+
 interface OverpassRestaurant {
+  id?: number;
   lat?: number;
   lon?: number;
   center?: {
@@ -44,25 +64,54 @@ interface OverpassRestaurant {
     'addr:postcode'?: string;
     'addr:city'?: string;
     'addr:country'?: string;
+    opening_hours?: string;
+    website?: string;
+    phone?: string;
   };
 }
 
+export interface RestaurantItem {
+  key: string;
+  name: string;
+  address: string;
+  cuisine: string;
+  distance: number;
+  openingHours?: string;
+  marker: L.Marker;
+}
+
 const CUISINES: CuisineOption[] = [
-  { label: 'Française', tag: 'french' },
-  { label: 'Italienne', tag: 'italian' },
-  { label: 'Japonaise', tag: 'japanese' },
-  { label: 'Chinoise', tag: 'chinese' },
-  { label: 'Indienne', tag: 'indian' },
-  { label: 'Mexicaine', tag: 'mexican' },
-  { label: 'Thaïlandaise', tag: 'thai' },
-  { label: 'Marocaine', tag: 'moroccan' },
+  { label: 'Française', tag: 'french', area: 'French' },
+  { label: 'Italienne', tag: 'italian', area: 'Italian' },
+  { label: 'Japonaise', tag: 'japanese', area: 'Japanese' },
+  { label: 'Chinoise', tag: 'chinese', area: 'Chinese' },
+  { label: 'Indienne', tag: 'indian', area: 'India' },
+  { label: 'Mexicaine', tag: 'mexican', area: 'Mexican' },
+  { label: 'Thaïlandaise', tag: 'thai', area: 'Thai' },
+  { label: 'Marocaine', tag: 'moroccan', area: 'Moroccan' },
   { label: 'Libanaise', tag: 'lebanese' },
-  { label: 'Turque', tag: 'turkish' },
-  { label: 'Espagnole', tag: 'spanish' },
-  { label: 'Vietnamienne', tag: 'vietnamese' },
+  { label: 'Turque', tag: 'turkish', area: 'Turkish' },
+  { label: 'Espagnole', tag: 'spanish', area: 'Spanish' },
+  { label: 'Vietnamienne', tag: 'vietnamese', area: 'Vietnamese' },
   { label: 'Coréenne', tag: 'korean' },
-  { label: 'Grecque', tag: 'greek' },
-  { label: 'Américaine', tag: 'american' }
+  { label: 'Grecque', tag: 'greek', area: 'Greek' },
+  { label: 'Américaine', tag: 'american', area: 'United States' },
+  { label: 'Algérienne', tag: 'algerian', area: 'Algerian' },
+  { label: 'Tunisienne', tag: 'tunisian', area: 'Tunisian' },
+  { label: 'Portugaise', tag: 'portuguese', area: 'Portuguese' },
+  { label: 'Britannique', tag: 'british', area: 'British' },
+  { label: 'Irlandaise', tag: 'irish', area: 'Irish' },
+  { label: 'Polonaise', tag: 'polish', area: 'Polish' },
+  { label: 'Russe', tag: 'russian', area: 'Russian' },
+  { label: 'Ukrainienne', tag: 'ukrainian', area: 'Ukrainian' },
+  { label: 'Jamaïcaine', tag: 'jamaican', area: 'Jamaican' },
+  { label: 'Malaisienne', tag: 'malaysian', area: 'Malaysian' },
+  { label: 'Philippine', tag: 'filipino', area: 'Filipino' },
+  { label: 'Égyptienne', tag: 'egyptian', area: 'Egyptian' },
+  { label: 'Syrienne', tag: 'syrian', area: 'Syrian' },
+  { label: 'Croate', tag: 'croatian', area: 'Croatian' },
+  { label: 'Néerlandaise', tag: 'dutch', area: 'Dutch' },
+  { label: 'Kényane', tag: 'kenyan', area: 'Kenyan' },
 ];
 
 const SEARCH_RADIUS_METERS = 3000;
@@ -70,6 +119,37 @@ const OVERPASS_ENDPOINTS = [
   'https://overpass-api.de/api/interpreter',
   'https://overpass.kumi.systems/api/interpreter',
 ];
+/** Délai max par serveur Overpass avant de passer au suivant */
+const OVERPASS_TIMEOUT_MS = 6000;
+
+/**
+ * Source de secours : Nominatim (OpenStreetMap) quand Overpass est saturé.
+ * 40 résultats max par page ; on espace les pages d'1 s (règles d'usage Nominatim).
+ */
+const NOMINATIM_URL = 'https://nominatim.openstreetmap.org/search';
+const NOMINATIM_PAGE_SIZE = 40;
+const NOMINATIM_MAX_PAGES = 3;
+
+interface NominatimPlace {
+  place_id: number;
+  osm_id?: number;
+  lat: string;
+  lon: string;
+  name?: string;
+  category?: string;
+  type?: string;
+  address?: {
+    house_number?: string;
+    road?: string;
+    pedestrian?: string;
+    postcode?: string;
+    city?: string;
+    town?: string;
+    village?: string;
+    country?: string;
+  };
+  extratags?: Record<string, string> | null;
+}
 
 const INITIAL_CENTER: L.LatLngExpression = [
   46.603354,
@@ -102,15 +182,31 @@ const RESTAURANT_MARKER_ICON = L.divIcon({
   styleUrl: './map.scss'
 })
 export class Map implements AfterViewInit, OnDestroy {
+  private http = inject(HttpClient);
+  private route = inject(ActivatedRoute);
 
   address = '';
   selectedCuisine = '';
 
   readonly cuisines = CUISINES;
+  readonly radiusKm = SEARCH_RADIUS_METERS / 1000;
 
-  loading = false;
-  status = '';
-  resultCount: number | null = null;
+  // États affichés (signals : l'application fonctionne sans zone.js)
+  loading = signal(false);
+  locating = signal(false);
+  status = signal('');
+  statusKind = signal<'info' | 'error' | 'success'>('info');
+  resultCount = signal<number | null>(null);
+  restaurants = signal<RestaurantItem[]>([]);
+  activeKey = signal<string | null>(null);
+
+  // Autocomplétion d'adresse
+  suggestions = signal<PlaceSuggestion[]>([]);
+  showSuggestions = signal(false);
+  highlighted = signal(-1);
+  private selectedPlace: PlaceSuggestion | null = null;
+  private query$ = new Subject<string>();
+  private suggestionSub?: Subscription;
 
   private map?: L.Map;
   private restaurantMarkers?: L.MarkerClusterGroup;
@@ -118,12 +214,33 @@ export class Map implements AfterViewInit, OnDestroy {
 
   private searchId = 0;
 
-  constructor(private http: HttpClient) {}
+  constructor() {
+    // Cuisine pré-sélectionnée depuis la roulette : /map?cuisine=Italian
+    const area = this.route.snapshot.queryParamMap.get('cuisine');
+    const preset = CUISINES.find((cuisine) => cuisine.area === area || cuisine.tag === area);
+    if (preset) {
+      this.selectedCuisine = preset.tag;
+    }
+
+    this.suggestionSub = this.query$
+      .pipe(
+        map((query) => query.trim()),
+        debounceTime(300),
+        distinctUntilChanged(),
+        switchMap((query) => (query.length < 3 ? of([]) : this.fetchSuggestions(query))),
+      )
+      .subscribe((suggestions) => {
+        this.suggestions.set(suggestions);
+        this.highlighted.set(-1);
+        this.showSuggestions.set(suggestions.length > 0);
+      });
+  }
 
   // Initialisation de la carte
   ngAfterViewInit(): void {
 
-    this.map = L.map('map').setView(INITIAL_CENTER, 6);
+    this.map = L.map('map', { zoomControl: false }).setView(INITIAL_CENTER, 6);
+    L.control.zoom({ position: 'bottomright' }).addTo(this.map);
 
     L.tileLayer(
       'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
@@ -134,8 +251,11 @@ export class Map implements AfterViewInit, OnDestroy {
       }
     ).addTo(this.map);
 
-    // Couche réservée aux restaurants
-    this.restaurantMarkers = L.markerClusterGroup({
+    // Couche réservée aux restaurants.
+    // `import * as L` fournit une copie figée du module : le plugin
+    // markercluster enrichit l'objet Leaflet d'origine (exposé sur window.L).
+    const leaflet = (globalThis as { L?: typeof L }).L ?? L;
+    this.restaurantMarkers = leaflet.markerClusterGroup({
       maxClusterRadius: 60,
       showCoverageOnHover: false,
       spiderfyOnMaxZoom: true,
@@ -154,7 +274,122 @@ export class Map implements AfterViewInit, OnDestroy {
   // Nettoyage
   ngOnDestroy(): void {
     this.searchId++;
+    this.suggestionSub?.unsubscribe();
     this.map?.remove();
+  }
+
+  // ---------- Autocomplétion ----------
+  onAddressInput(value: string): void {
+    this.address = value;
+    this.selectedPlace = null;
+    this.query$.next(value);
+  }
+
+  onAddressKeydown(event: KeyboardEvent): void {
+    const list = this.suggestions();
+    if (!this.showSuggestions() || !list.length) return;
+
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      this.highlighted.update((index) => (index + 1) % list.length);
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      this.highlighted.update((index) => (index <= 0 ? list.length - 1 : index - 1));
+    } else if (event.key === 'Enter' && this.highlighted() >= 0) {
+      event.preventDefault();
+      this.selectSuggestion(list[this.highlighted()]);
+    } else if (event.key === 'Escape') {
+      this.showSuggestions.set(false);
+    }
+  }
+
+  selectSuggestion(suggestion: PlaceSuggestion): void {
+    this.selectedPlace = suggestion;
+    this.address = suggestion.label;
+    this.showSuggestions.set(false);
+    this.searchRestaurants();
+  }
+
+  hideSuggestionsSoon(): void {
+    // Laisse le temps au clic sur une suggestion d'être pris en compte
+    setTimeout(() => this.showSuggestions.set(false), 150);
+  }
+
+  /** API Adresse (France) en priorité, puis Photon pour le reste du monde. */
+  private fetchSuggestions(query: string): Observable<PlaceSuggestion[]> {
+    const banParams = new HttpParams().set('q', query).set('limit', '5').set('autocomplete', '1');
+    const ban$ = this.http
+      .get<BanSearchResult>('https://api-adresse.data.gouv.fr/search/', { params: banParams })
+      .pipe(
+        map((result) =>
+          (result.features ?? []).map<PlaceSuggestion>((feature) => ({
+            label: feature.properties.label,
+            detail: feature.properties.context ?? 'France',
+            lon: feature.geometry.coordinates[0],
+            lat: feature.geometry.coordinates[1],
+            source: 'API Adresse',
+          })),
+        ),
+        catchError(() => of([] as PlaceSuggestion[])),
+      );
+
+    const photonParams = new HttpParams().set('q', query).set('limit', '5');
+    const photon$ = this.http
+      .get<AddressSearchResult>('https://photon.komoot.io/api/', { params: photonParams })
+      .pipe(
+        map((result) =>
+          (result.features ?? []).map<PlaceSuggestion>((feature) => {
+            const p = feature.properties;
+            const street = [p.housenumber, p.street].filter(Boolean).join(' ');
+            return {
+              label: [p.name, street].filter(Boolean).join(', ') || p.city || p.country || query,
+              detail: [p.city, p.state, p.country].filter(Boolean).join(', '),
+              lon: feature.geometry.coordinates[0],
+              lat: feature.geometry.coordinates[1],
+              source: 'Photon',
+            };
+          }),
+        ),
+        catchError(() => of([] as PlaceSuggestion[])),
+      );
+
+    return ban$.pipe(switchMap((ban) => (ban.length ? of(ban) : photon$)));
+  }
+
+  // ---------- Géolocalisation ----------
+  locateMe(): void {
+    if (!('geolocation' in navigator)) {
+      this.setStatus("La géolocalisation n'est pas disponible sur ce navigateur.", 'error');
+      return;
+    }
+    this.locating.set(true);
+    this.setStatus('Recherche de ta position…', 'info');
+
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        this.locating.set(false);
+        this.address = 'Ma position actuelle';
+        this.selectedPlace = null;
+        const currentSearchId = ++this.searchId;
+        this.loading.set(true);
+        this.centerAndLoad(
+          position.coords.latitude,
+          position.coords.longitude,
+          'Ma position actuelle',
+          currentSearchId,
+        );
+      },
+      (error) => {
+        this.locating.set(false);
+        this.setStatus(
+          error.code === error.PERMISSION_DENIED
+            ? "Accès à la position refusé. Saisis plutôt une adresse."
+            : "Impossible de déterminer ta position. Saisis plutôt une adresse.",
+          'error',
+        );
+      },
+      { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 },
+    );
   }
 
   // Recherche de l'adresse
@@ -162,15 +397,23 @@ export class Map implements AfterViewInit, OnDestroy {
 
     const address = this.address.trim();
 
-    if (!address || this.loading) {
+    if (!address || this.loading()) {
       return;
     }
 
+    this.showSuggestions.set(false);
     const currentSearchId = ++this.searchId;
 
-    this.loading = true;
-    this.status = 'Recherche de l’adresse...';
-    this.resultCount = null;
+    this.loading.set(true);
+    this.resultCount.set(null);
+
+    // Suggestion déjà choisie : coordonnées connues, pas besoin de géocoder
+    if (this.selectedPlace && this.selectedPlace.label === address) {
+      this.centerAndLoad(this.selectedPlace.lat, this.selectedPlace.lon, address, currentSearchId);
+      return;
+    }
+
+    this.setStatus('Recherche de l’adresse...', 'info');
 
     const params = new HttpParams()
       .set('q', address)
@@ -190,8 +433,8 @@ export class Map implements AfterViewInit, OnDestroy {
         const feature = result.features?.[0];
 
         if (!feature) {
-          this.loading = false;
-          this.status = 'Adresse ou lieu introuvable.';
+          this.loading.set(false);
+          this.setStatus('Adresse ou lieu introuvable. Essaie une adresse plus précise.', 'error');
           return;
         }
 
@@ -216,43 +459,7 @@ export class Map implements AfterViewInit, OnDestroy {
           )
           .join(', ');
 
-        const map = this.map;
-
-        if (!map || !this.restaurantMarkers) {
-          this.loading = false;
-          this.status = 'La carte ne peut pas être initialisée.';
-          return;
-        }
-
-        // Centrage sur l'adresse recherchée
-        map.setView([lat, lon], 14);
-
-        // Supprimer les anciens restaurants
-        this.restaurantMarkers.clearLayers();
-
-        // Supprimer l'ancien marqueur d'adresse
-        this.addressMarker?.remove();
-
-        // Ajouter le marqueur de l'adresse
-        this.addressMarker = L.marker([lat, lon], {
-          icon: ADDRESS_MARKER_ICON,
-          title: 'Point de départ : adresse recherchée',
-          alt: 'Point de départ : adresse recherchée'
-        })
-          .bindPopup(
-            this.createPopup(
-              label || address,
-              'Point de départ de la recherche — restaurants dans un rayon de 3 km'
-            )
-          )
-          .addTo(map);
-
-        this.addressMarker.openPopup();
-
-        // Rechercher les restaurants
-        this.status = 'Recherche des restaurants à proximité...';
-
-        this.loadRestaurants(lat, lon, currentSearchId);
+        this.centerAndLoad(lat, lon, label || address, currentSearchId);
       },
 
       error: () => {
@@ -261,11 +468,52 @@ export class Map implements AfterViewInit, OnDestroy {
           return;
         }
 
-        this.loading = false;
-        this.status =
-          'Impossible de rechercher cette adresse. Réessaie.';
+        this.loading.set(false);
+        this.setStatus('Impossible de rechercher cette adresse. Réessaie.', 'error');
       }
     });
+  }
+
+  /** Centre la carte sur un point de départ puis cherche les restaurants. */
+  private centerAndLoad(lat: number, lon: number, label: string, currentSearchId: number): void {
+    const map = this.map;
+
+    if (!map || !this.restaurantMarkers) {
+      this.loading.set(false);
+      this.setStatus('La carte ne peut pas être initialisée.', 'error');
+      return;
+    }
+
+    // Centrage sur l'adresse recherchée
+    map.setView([lat, lon], 14);
+
+    // Supprimer les anciens restaurants
+    this.restaurantMarkers.clearLayers();
+    this.restaurants.set([]);
+
+    // Supprimer l'ancien marqueur d'adresse
+    this.addressMarker?.remove();
+
+    // Ajouter le marqueur de l'adresse
+    this.addressMarker = L.marker([lat, lon], {
+      icon: ADDRESS_MARKER_ICON,
+      title: 'Point de départ : adresse recherchée',
+      alt: 'Point de départ : adresse recherchée'
+    })
+      .bindPopup(
+        this.createPopup(
+          label,
+          `Point de départ de la recherche — restaurants dans un rayon de ${this.radiusKm} km`
+        )
+      )
+      .addTo(map);
+
+    this.addressMarker.openPopup();
+
+    // Rechercher les restaurants
+    this.setStatus('Recherche des restaurants à proximité...', 'info');
+
+    this.loadRestaurants(lat, lon, currentSearchId);
   }
 
   // Recherche des restaurants avec Overpass
@@ -278,13 +526,15 @@ export class Map implements AfterViewInit, OnDestroy {
     const markers = this.restaurantMarkers;
 
     if (!markers) {
-      this.loading = false;
-      this.status = 'La carte ne peut pas être initialisée.';
+      this.loading.set(false);
+      this.setStatus('La carte ne peut pas être initialisée.', 'error');
       return;
     }
 
-    const cuisineFilter = this.selectedCuisine
-      ? `["cuisine"~"${this.selectedCuisine}",i]`
+    // La cuisine provient uniquement de la liste fermée CUISINES
+    const cuisineTag = CUISINES.find((cuisine) => cuisine.tag === this.selectedCuisine)?.tag ?? '';
+    const cuisineFilter = cuisineTag
+      ? `["cuisine"~"${cuisineTag}",i]`
       : '';
 
     const query = `
@@ -302,9 +552,23 @@ export class Map implements AfterViewInit, OnDestroy {
       out center tags;
     `;
 
-    this.requestOverpass(query).subscribe({
+    const origin = L.latLng(lat, lon);
 
-      next: (result) => {
+    this.requestOverpass(query).pipe(
+      map((result) => ({ elements: result.elements ?? [], source: 'overpass' as const })),
+      // Overpass saturé ou injoignable : on bascule automatiquement sur Nominatim
+      catchError((overpassError: HttpErrorResponse | TimeoutError) => {
+        if (currentSearchId === this.searchId) {
+          this.setStatus('Overpass est saturé, recherche via Nominatim (OpenStreetMap)…', 'info');
+        }
+        return this.requestNominatim(lat, lon, cuisineTag).pipe(
+          map((elements) => ({ elements, source: 'nominatim' as const })),
+          catchError(() => throwError(() => overpassError)),
+        );
+      }),
+    ).subscribe({
+
+      next: ({ elements: restaurants, source }) => {
 
         if (currentSearchId !== this.searchId) {
           return;
@@ -313,9 +577,7 @@ export class Map implements AfterViewInit, OnDestroy {
         // Nettoyer les anciens marqueurs restaurants
         markers.clearLayers();
 
-        const restaurants = result.elements ?? [];
-
-        let markerCount = 0;
+        const items: RestaurantItem[] = [];
 
         for (const restaurant of restaurants) {
 
@@ -329,6 +591,12 @@ export class Map implements AfterViewInit, OnDestroy {
             restaurantLat == null ||
             restaurantLon == null
           ) {
+            continue;
+          }
+
+          // Nominatim travaille sur un rectangle : on garde le rayon exact
+          const distance = Math.round(origin.distanceTo([restaurantLat, restaurantLon]));
+          if (distance > SEARCH_RADIUS_METERS) {
             continue;
           }
 
@@ -346,14 +614,17 @@ export class Map implements AfterViewInit, OnDestroy {
             tags?.['addr:city'],
             tags?.['addr:country'],
           ].filter(Boolean).join(', ');
+          const cuisine = this.formatCuisine(tags?.cuisine);
           const popup = this.createRestaurantPopup(
             name,
             address || 'Adresse non renseignée dans OpenStreetMap',
-            tags?.cuisine || 'Type de cuisine non renseigné',
+            cuisine || 'Type de cuisine non renseigné',
+            tags,
           );
 
           // Ajouter le marqueur du restaurant
-          L.marker(
+          const key = `${restaurant.id ?? items.length}-${restaurantLat}-${restaurantLon}`;
+          const marker = L.marker(
             [restaurantLat, restaurantLon],
             {
               icon: RESTAURANT_MARKER_ICON,
@@ -363,33 +634,96 @@ export class Map implements AfterViewInit, OnDestroy {
             }
           )
             .bindPopup(popup)
+            .on('click', () => this.activeKey.set(key))
             .addTo(markers);
 
-          markerCount++;
+          items.push({
+            key,
+            name,
+            address,
+            cuisine,
+            distance,
+            openingHours: tags?.opening_hours,
+            marker,
+          });
         }
 
-        this.loading = false;
-        this.resultCount = markerCount;
+        items.sort((a, b) => a.distance - b.distance);
 
-        this.status = markerCount
-          ? `${markerCount} restaurant(s) trouvé(s) dans un rayon de 3 km.`
-          : 'Aucun restaurant trouvé dans un rayon de 3 km.';
+        this.loading.set(false);
+        this.restaurants.set(items);
+        this.resultCount.set(items.length);
+
+        if (items.length) {
+          this.setStatus(
+            `${items.length} restaurant(s) trouvé(s) dans un rayon de ${this.radiusKm} km` +
+              (source === 'nominatim' ? ' (source : Nominatim, Overpass étant saturé).' : '.'),
+            'success',
+          );
+        } else {
+          this.setStatus(
+            cuisineTag
+              ? `Aucun restaurant de cette cuisine dans un rayon de ${this.radiusKm} km. Essaie « Toutes les cuisines ».`
+              : `Aucun restaurant trouvé dans un rayon de ${this.radiusKm} km.`,
+            'error',
+          );
+        }
       },
 
-      error: (error: HttpErrorResponse) => {
+      error: (error: HttpErrorResponse | TimeoutError) => {
 
         if (currentSearchId !== this.searchId) {
           return;
         }
 
-        this.loading = false;
-        this.status = error.status === 502 || error.status === 504
-          ? 'Les services de recherche OpenStreetMap sont temporairement indisponibles. Réessaie dans quelques instants.'
-          : error.status === 0
-            ? 'Impossible de joindre les services OpenStreetMap. Vérifie ta connexion et réessaie.'
-            : `La recherche OpenStreetMap a échoué (HTTP ${error.status}). Réessaie dans quelques instants.`;
+        this.loading.set(false);
+        if (error instanceof TimeoutError) {
+          this.setStatus(
+            'Les serveurs OpenStreetMap mettent trop de temps à répondre (forte affluence). Réessaie dans quelques instants.',
+            'error',
+          );
+          return;
+        }
+        this.setStatus(
+          error.status === 502 || error.status === 504 || error.status === 429
+            ? 'Les services de recherche OpenStreetMap sont temporairement indisponibles. Réessaie dans quelques instants.'
+            : error.status === 0
+              ? 'Impossible de joindre les services OpenStreetMap. Vérifie ta connexion et réessaie.'
+              : `La recherche OpenStreetMap a échoué (HTTP ${error.status}). Réessaie dans quelques instants.`,
+          'error',
+        );
       }
     });
+  }
+
+  /** Clic dans la liste : on zoome sur le restaurant et on ouvre sa fiche. */
+  focusRestaurant(item: RestaurantItem): void {
+    this.activeKey.set(item.key);
+    if (!this.restaurantMarkers) return;
+    this.restaurantMarkers.zoomToShowLayer(item.marker, () => item.marker.openPopup());
+    if (window.matchMedia('(max-width: 900px)').matches) {
+      document.getElementById('map')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }
+
+  formatDistance(meters: number): string {
+    return meters < 1000 ? `${meters} m` : `${(meters / 1000).toFixed(1).replace('.', ',')} km`;
+  }
+
+  private formatCuisine(raw?: string): string {
+    if (!raw) return '';
+    return raw
+      .split(';')
+      .map((part) => {
+        const tag = part.trim().toLowerCase();
+        return CUISINES.find((cuisine) => cuisine.tag === tag)?.label ?? tag.replace(/_/g, ' ');
+      })
+      .join(', ');
+  }
+
+  private setStatus(message: string, kind: 'info' | 'error' | 'success'): void {
+    this.status.set(message);
+    this.statusKind.set(kind);
   }
 
   private requestOverpass(
@@ -408,12 +742,83 @@ export class Map implements AfterViewInit, OnDestroy {
     );
 
     return request.pipe(
-      catchError((error: HttpErrorResponse) => {
+      timeout(OVERPASS_TIMEOUT_MS),
+      catchError((error: HttpErrorResponse | TimeoutError) => {
         if (endpointIndex + 1 >= OVERPASS_ENDPOINTS.length) {
           return throwError(() => error);
         }
         return this.requestOverpass(query, endpointIndex + 1);
       })
+    );
+  }
+
+  /** Recherche de secours via Nominatim, convertie au format Overpass. */
+  private requestNominatim(lat: number, lon: number, cuisineTag: string): Observable<OverpassRestaurant[]> {
+    const dLat = SEARCH_RADIUS_METERS / 111320;
+    const dLon = SEARCH_RADIUS_METERS / (111320 * Math.cos((lat * Math.PI) / 180));
+    const viewbox = [lon - dLon, lat + dLat, lon + dLon, lat - dLat].map((v) => v.toFixed(6)).join(',');
+
+    const fetchPage = (exclude: number[], page: number): Observable<NominatimPlace[]> => {
+      let params = new HttpParams()
+        .set('q', 'restaurant')
+        .set('format', 'jsonv2')
+        .set('viewbox', viewbox)
+        .set('bounded', '1')
+        .set('limit', String(NOMINATIM_PAGE_SIZE))
+        .set('extratags', '1')
+        .set('addressdetails', '1');
+      if (exclude.length) {
+        params = params.set('exclude_place_ids', exclude.join(','));
+      }
+      return this.http.get<NominatimPlace[]>(NOMINATIM_URL, { params }).pipe(
+        timeout(10000),
+        switchMap((places) => {
+          if (places.length < NOMINATIM_PAGE_SIZE || page + 1 >= NOMINATIM_MAX_PAGES) {
+            return of(places);
+          }
+          // Page suivante, 1 s plus tard (1 requête/s maximum)
+          return timer(1100).pipe(
+            switchMap(() => fetchPage([...exclude, ...places.map((place) => place.place_id)], page + 1)),
+            map((more) => [...places, ...more]),
+            catchError(() => of(places)),
+          );
+        }),
+      );
+    };
+
+    return fetchPage([], 0).pipe(
+      map((places) =>
+        places
+          .filter((place) => place.category === 'amenity' && place.type === 'restaurant')
+          .map<OverpassRestaurant>((place) => {
+            const extra = place.extratags ?? {};
+            const address = place.address ?? {};
+            return {
+              id: place.osm_id ?? place.place_id,
+              lat: Number(place.lat),
+              lon: Number(place.lon),
+              tags: {
+                name: place.name || extra['name'],
+                cuisine: extra['cuisine'],
+                opening_hours: extra['opening_hours'],
+                website: extra['website'] ?? extra['contact:website'],
+                phone: extra['phone'] ?? extra['contact:phone'],
+                'addr:housenumber': address.house_number,
+                'addr:street': address.road ?? address.pedestrian,
+                'addr:postcode': address.postcode,
+                'addr:city': address.city ?? address.town ?? address.village,
+              },
+            };
+          })
+          .filter(
+            (restaurant) =>
+              !cuisineTag ||
+              (restaurant.tags?.cuisine ?? '')
+                .toLowerCase()
+                .split(';')
+                .some((cuisine) => cuisine.trim().includes(cuisineTag)),
+          ),
+      ),
     );
   }
 
@@ -447,6 +852,7 @@ export class Map implements AfterViewInit, OnDestroy {
     name: string,
     address: string,
     cuisine: string,
+    tags?: OverpassRestaurant['tags'],
   ): HTMLElement {
     const container = document.createElement('div');
     container.className = 'foodtrip-restaurant-popup';
@@ -464,6 +870,32 @@ export class Map implements AfterViewInit, OnDestroy {
     cuisineLine.textContent = `Cuisine : ${cuisine}`;
 
     container.append(heading, addressLine, cuisineLine);
+
+    if (tags?.opening_hours) {
+      const hours = document.createElement('div');
+      hours.className = 'foodtrip-restaurant-popup__address';
+      hours.textContent = `Horaires : ${tags.opening_hours}`;
+      container.append(hours);
+    }
+
+    if (tags?.phone) {
+      const phone = document.createElement('div');
+      phone.className = 'foodtrip-restaurant-popup__address';
+      phone.textContent = `Tél. : ${tags.phone}`;
+      container.append(phone);
+    }
+
+    // Lien uniquement si l'URL est bien en http(s)
+    if (tags?.website && /^https?:\/\//i.test(tags.website)) {
+      const link = document.createElement('a');
+      link.className = 'foodtrip-restaurant-popup__link';
+      link.href = tags.website;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.textContent = 'Site web ↗';
+      container.append(link);
+    }
+
     return container;
   }
 }

@@ -1,0 +1,134 @@
+<!-- ============ VALEURS NUTRITIONNELLES ============ -->
+<section class="nutrition card" aria-labelledby="nutrition-title">
+  <div class="nutrition__head">
+    <div>
+      <span class="eyebrow">USDA FoodData Central</span>
+      <h2 id="nutrition-title">Valeurs nutritionnelles</h2>
+    </div>
+    @if (nutrition()) {
+      <div class="servings" aria-label="Nombre de portions">
+        <button type="button" (click)="changeServings(-1)" [disabled]="servings() <= 1" aria-label="Une portion de moins">−</button>
+        <span><strong>{{ servings() }}</strong> portion{{ servings() > 1 ? 's' : '' }}</span>
+        <button type="button" (click)="changeServings(1)" [disabled]="servings() >= 12" aria-label="Une portion de plus">+</button>
+      </div>
+    }
+  </div>
+
+  @if (!nutrition() && !loadingNutrition()) {
+    <p class="nutrition__intro">
+      Estime les calories et les macronutriments de cette recette à partir de la base nutritionnelle de l'USDA :
+      valeurs pour 100 g de chaque ingrédient et total pour la quantité indiquée.
+    </p>
+    <button type="button" class="btn btn--dark" (click)="computeNutrition()">
+      Calculer les valeurs nutritionnelles
+    </button>
+  }
+
+  @if (loadingNutrition()) {
+    <div class="nutrition__loading">
+      <span class="spinner" aria-hidden="true"></span>
+      Analyse des {{ ingredients().length }} ingrédients…
+    </div>
+  }
+
+  @if (nutritionError()) {
+    <p class="alert alert--info" role="status">{{ nutritionError() }}</p>
+  }
+
+  @if (nutrition(); as result) {
+    @if (perServing(); as portion) {
+      <div class="tiles">
+        <div class="tile tile--kcal">
+          <small>Énergie / portion</small>
+          <strong>{{ portion.kcal | number: '1.0-0' : 'fr' }}</strong>
+          <span>kcal</span>
+        </div>
+        <div class="tile">
+          <small>Protéines</small>
+          <strong>{{ portion.protein | number: '1.0-1' : 'fr' }}</strong>
+          <span>g</span>
+        </div>
+        <div class="tile">
+          <small>Glucides</small>
+          <strong>{{ portion.carbs | number: '1.0-1' : 'fr' }}</strong>
+          <span>g</span>
+        </div>
+        <div class="tile">
+          <small>Lipides</small>
+          <strong>{{ portion.fat | number: '1.0-1' : 'fr' }}</strong>
+          <span>g</span>
+        </div>
+      </div>
+    }
+
+    @if (macroSplit(); as split) {
+      <div class="macro" aria-label="Répartition de l'énergie">
+        <div class="macro__bar">
+          <span class="p" [style.width.%]="split.protein"></span>
+          <span class="c" [style.width.%]="split.carbs"></span>
+          <span class="f" [style.width.%]="split.fat"></span>
+        </div>
+        <div class="macro__legend">
+          <span><i class="p"></i> Protéines {{ split.protein }} %</span>
+          <span><i class="c"></i> Glucides {{ split.carbs }} %</span>
+          <span><i class="f"></i> Lipides {{ split.fat }} %</span>
+        </div>
+      </div>
+    }
+
+    <table class="facts-table">
+      <caption class="sr-only">Valeurs nutritionnelles de la recette</caption>
+      <thead>
+        <tr><th scope="col">Nutriment</th><th scope="col">Recette entière</th><th scope="col">Par portion</th></tr>
+      </thead>
+      <tbody>
+        @for (row of nutrientRows; track row.key) {
+          <tr [class.sub]="row.key === 'sugars'">
+            <th scope="row">{{ row.label }}</th>
+            <td>{{ result.total[row.key] | number: '1.0-1' : 'fr' }} {{ row.unit }}</td>
+            <td>{{ perServing()![row.key] | number: '1.0-1' : 'fr' }} {{ row.unit }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+
+    <h3 class="breakdown-title">Détail par ingrédient</h3>
+    <p class="breakdown-hint">Clique sur un ingrédient pour voir ses valeurs pour 100 g.</p>
+    <ul class="breakdown">
+      @for (line of result.lines; track $index; let i = $index) {
+        <li [class.is-muted]="!line.contribution">
+          <button type="button" class="breakdown__row" (click)="toggleLine(i)" [attr.aria-expanded]="expandedLine() === i" [disabled]="!line.nutrition">
+            <span class="breakdown__name">
+              <strong>{{ line.name }}</strong>
+              <small>
+                {{ line.measure || '—' }}
+                @if (line.grams !== null) { · ≈ {{ line.grams | number: '1.0-0' : 'fr' }} g }
+              </small>
+            </span>
+            @if (line.contribution) {
+              <span class="breakdown__kcal">{{ line.contribution.kcal | number: '1.0-0' : 'fr' }} kcal</span>
+            } @else {
+              <span class="breakdown__status">{{ lineStatusLabel(line.status) }}</span>
+            }
+          </button>
+          @if (expandedLine() === i && line.nutrition; as info) {
+            <div class="per100">
+              <p>Pour 100 g · <em>{{ info.match }}</em></p>
+              <dl>
+                @for (row of nutrientRows; track row.key) {
+                  <div><dt>{{ row.label }}</dt><dd>{{ info.per100g[row.key] | number: '1.0-1' : 'fr' }} {{ row.unit }}</dd></div>
+                }
+              </dl>
+            </div>
+          }
+        </li>
+      }
+    </ul>
+
+    <p class="nutrition__note">
+      Estimation : {{ result.counted }}/{{ result.lines.length }} ingrédients comptés. Les quantités sont
+      converties depuis les mesures de la recette (cuillère, tasse, pièce…) et TheMealDB n'indique pas
+      le nombre de portions. Source : USDA FoodData Central (SR Legacy, domaine public).
+    </p>
+  }
+</section>

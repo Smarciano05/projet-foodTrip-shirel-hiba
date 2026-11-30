@@ -1,1 +1,397 @@
-<p>journal works!</p>
+<section class="container page journal">
+  <header class="journal-head">
+    <div class="page-hero">
+      <span class="eyebrow">Carnet Food Trip</span>
+      <h1>Mes souvenirs <em>gourmands</em></h1>
+      <p>Tes plats favoris, les pays découverts avec la roulette et tes notes de dégustation, réunis au même endroit.</p>
+    </div>
+
+    <dl class="journal-stats">
+      <div><dt>Favoris</dt><dd>{{ favorites().length }}</dd></div>
+      <div><dt>Pays goûtés</dt><dd>{{ tasted().length }}</dd></div>
+      <div><dt>Note moyenne</dt><dd>{{ averageRating() || '—' }}<small>/5</small></dd></div>
+    </dl>
+  </header>
+
+  <div class="toolbar">
+    <nav class="tabs" aria-label="Contenu du carnet" role="tablist">
+      <button type="button" role="tab" [attr.aria-selected]="tab() === 'favorites'" [class.is-active]="tab() === 'favorites'" (click)="setTab('favorites')">
+        <span aria-hidden="true">❤</span> Plats favoris <b>{{ favorites().length }}</b>
+      </button>
+      <button type="button" role="tab" [attr.aria-selected]="tab() === 'tasted'" [class.is-active]="tab() === 'tasted'" (click)="setTab('tasted')">
+        <span aria-hidden="true">🌍</span> Pays goûtés <b>{{ tasted().length }}</b>
+      </button>
+      <button type="button" role="tab" [attr.aria-selected]="tab() === 'notes'" [class.is-active]="tab() === 'notes'" (click)="setTab('notes')">
+        <span aria-hidden="true">✎</span> Notes <b>{{ notes().length }}</b>
+      </button>
+    </nav>
+
+    <button type="button" class="btn btn--primary" (click)="openCreate()">
+      <span aria-hidden="true">＋</span>
+      @switch (tab()) {
+        @case ('favorites') { Ajouter un plat }
+        @case ('tasted') { Ajouter un pays }
+        @case ('notes') { Nouvelle note }
+      }
+    </button>
+  </div>
+
+  @if (error()) {
+    <div class="alert alert--error" role="alert">
+      <span>{{ error() }}</span>
+      <button type="button" class="btn btn--ghost btn--sm" (click)="loadAll()">Réessayer</button>
+    </div>
+  }
+
+  @if (loading()) {
+    <div class="card-grid">
+      @for (i of [1, 2, 3, 4]; track i) {
+        <div class="skeleton-card">
+          <div class="skeleton"></div>
+          <div><span class="skeleton skeleton-line"></span><span class="skeleton skeleton-line skeleton-line--short"></span></div>
+        </div>
+      }
+    </div>
+  } @else {
+    @switch (tab()) {
+      <!-- ================= FAVORIS ================= -->
+      @case ('favorites') {
+        @if (favorites().length) {
+          <div class="bulk-bar" [class.is-active]="selectionMode()">
+            @if (selectionMode()) {
+              <label class="bulk-bar__all">
+                <input type="checkbox" [checked]="allSelected()" [indeterminate]="selectedCount() > 0 && !allSelected()" (change)="toggleSelectAll()" />
+                {{ allSelected() ? 'Tout désélectionner' : 'Tout sélectionner' }}
+              </label>
+              <span class="bulk-bar__count" aria-live="polite">{{ selectedCount() }} sélectionné{{ selectedCount() > 1 ? 's' : '' }}</span>
+              <div class="bulk-bar__actions">
+                <button type="button" class="btn btn--ghost btn--sm" (click)="exitSelection()">Annuler</button>
+                <button type="button" class="btn btn--danger btn--sm" (click)="askBulkRemove()" [disabled]="!selectedCount()">
+                  🗑 Supprimer ({{ selectedCount() }})
+                </button>
+              </div>
+            } @else {
+              <span class="bulk-bar__hint">{{ favorites().length }} plat{{ favorites().length > 1 ? 's' : '' }} dans tes favoris</span>
+              <button type="button" class="btn btn--ghost btn--sm" (click)="toggleSelectionMode()">☑ Sélectionner</button>
+            }
+          </div>
+
+          <div class="card-grid">
+            @for (meal of favorites(); track meal.id) {
+              <article
+                class="meal-card fav-card"
+                [class.is-selectable]="selectionMode()"
+                [class.is-selected]="isSelected(meal.id)"
+                (click)="selectionMode() && toggleSelected(meal.id)"
+              >
+                @if (selectionMode()) {
+                  <label class="select-box" (click)="$event.stopPropagation()">
+                    <input type="checkbox" [checked]="isSelected(meal.id)" (change)="toggleSelected(meal.id)" [attr.aria-label]="'Sélectionner ' + meal.name" />
+                    <span aria-hidden="true">✓</span>
+                  </label>
+                }
+                <div class="meal-card__media">
+                  @if (meal.image) {
+                    <img [src]="meal.image" [alt]="meal.name" loading="lazy" />
+                  } @else {
+                    <span class="fallback" aria-hidden="true">🍽️</span>
+                  }
+                  @if (meal.country) { <span class="chip chip--glass">{{ meal.country }}</span> }
+                </div>
+                <div class="meal-card__body">
+                  <h3>{{ meal.name }}</h3>
+                  @if (meal.comment) {
+                    <p class="comment">« {{ meal.comment }} »</p>
+                  }
+                  @if (!selectionMode()) {
+                    <div class="item-actions">
+                      <a class="btn btn--soft btn--sm" [routerLink]="['/details-recipes', meal.idMeal]" [queryParams]="{ from: 'journal' }">Voir la recette</a>
+                      <button type="button" class="btn btn--ghost btn--sm" (click)="addNoteFor(meal.name)">Noter</button>
+                      <button type="button" class="icon-btn" (click)="edit(meal)" aria-label="Modifier {{ meal.name }}" title="Modifier">✎</button>
+                      <button type="button" class="icon-btn icon-btn--danger" (click)="askRemove(meal, meal.name)" aria-label="Supprimer {{ meal.name }}" title="Supprimer">🗑</button>
+                    </div>
+                  }
+                </div>
+              </article>
+            }
+          </div>
+        } @else {
+          <div class="state">
+            <span class="state__icon" aria-hidden="true">❤</span>
+            <h3>Aucun plat favori pour l'instant</h3>
+            <p>Ajoute un cœur sur une recette de la roulette ou de la recherche, ou ajoute un plat manuellement.</p>
+            <div class="state-actions">
+              <a routerLink="/recipes" class="btn btn--primary">Explorer les recettes</a>
+              <button type="button" class="btn btn--ghost" (click)="openCreate()">Ajouter un plat</button>
+            </div>
+          </div>
+        }
+      }
+
+      <!-- ================= PAYS GOÛTÉS ================= -->
+      @case ('tasted') {
+        @if (tasted().length) {
+          <div class="passport">
+            @for (country of tasted(); track country.id) {
+              <article class="stamp">
+                <span class="stamp__flag" aria-hidden="true">{{ country.flag || '🏳️' }}</span>
+                <div class="stamp__info">
+                  <h3>{{ country.name }}</h3>
+                  <span class="stamp__code">{{ country.code }}</span>
+                  <small>Goûté le {{ formatDate(country.date) }}</small>
+                </div>
+                <div class="stamp__actions">
+                  <button type="button" class="icon-btn" (click)="addNoteFor(country.name)" aria-label="Noter {{ country.name }}" title="Ajouter une note">★</button>
+                  <button type="button" class="icon-btn" (click)="edit(country)" aria-label="Modifier {{ country.name }}" title="Modifier">✎</button>
+                  <button type="button" class="icon-btn icon-btn--danger" (click)="askRemove(country, country.name)" aria-label="Supprimer {{ country.name }}" title="Supprimer">🗑</button>
+                </div>
+              </article>
+            }
+          </div>
+        } @else {
+          <div class="state">
+            <span class="state__icon" aria-hidden="true">🌍</span>
+            <h3>Ton passeport est encore vierge</h3>
+            <p>Chaque pays tiré par la roulette est automatiquement tamponné ici. Tu peux aussi en ajouter un toi-même.</p>
+            <div class="state-actions">
+              <a routerLink="/roulette" class="btn btn--primary">Lancer la roulette</a>
+              <button type="button" class="btn btn--ghost" (click)="openCreate()">Ajouter un pays</button>
+            </div>
+          </div>
+        }
+      }
+
+      <!-- ================= NOTES ================= -->
+      @case ('notes') {
+        @if (notes().length) {
+          <div class="notes">
+            @for (note of notes(); track note.id) {
+              <article class="note card">
+                <div class="note__head">
+                  <span class="stars" [attr.aria-label]="note.rating + ' sur 5'">
+                    @for (star of stars; track star) {
+                      <span [class.off]="star > note.rating">★</span>
+                    }
+                  </span>
+                  <div class="note__actions">
+                    <button type="button" class="icon-btn" (click)="edit(note)" aria-label="Modifier la note" title="Modifier">✎</button>
+                    <button type="button" class="icon-btn icon-btn--danger" (click)="askRemove(note, note.target || 'cette note')" aria-label="Supprimer la note" title="Supprimer">🗑</button>
+                  </div>
+                </div>
+                <h3>{{ note.target || 'Note libre' }}</h3>
+                <p>{{ note.text }}</p>
+              </article>
+            }
+          </div>
+        } @else {
+          <div class="state">
+            <span class="state__icon" aria-hidden="true">✎</span>
+            <h3>Aucune note de dégustation</h3>
+            <p>Note un plat ou un pays de ton carnet pour te souvenir de ce que tu as aimé (ou moins aimé).</p>
+            <button type="button" class="btn btn--primary" (click)="openCreate()">Écrire une note</button>
+          </div>
+        }
+      }
+    }
+  }
+</section>
+
+<!-- ================= FORMULAIRE (fenêtre) ================= -->
+@if (formOpen()) {
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="form-title" (keydown.escape)="cancel()">
+    <div class="modal__backdrop" (click)="cancel()"></div>
+    <div class="modal__panel">
+      <header class="modal__head">
+        <h2 id="form-title">
+          {{ editingId() ? 'Modifier' : 'Ajouter' }}
+          @switch (tab()) {
+            @case ('favorites') { un plat favori }
+            @case ('tasted') { un pays goûté }
+            @case ('notes') { une note }
+          }
+        </h2>
+        <button type="button" class="icon-btn" (click)="cancel()" aria-label="Fermer">✕</button>
+      </header>
+
+      @switch (tab()) {
+        @case ('favorites') {
+          @if (!editingId()) {
+            <div class="meal-search">
+              <label class="field">
+                <span>Trouver un plat sur TheMealDB</span>
+                <div class="inline">
+                  <input
+                    type="search"
+                    placeholder="Ex. curry, tajine, sushi…"
+                    [value]="mealQuery()"
+                    (input)="mealQuery.set($any($event.target).value)"
+                    (keydown.enter)="$event.preventDefault(); searchMeals()"
+                  />
+                  <button type="button" class="btn btn--dark" (click)="searchMeals()" [disabled]="searchingMeals() || !mealQuery().trim()">
+                    @if (searchingMeals()) { <span class="spinner" aria-hidden="true"></span> } @else { Chercher }
+                  </button>
+                </div>
+              </label>
+              @if (mealResults().length) {
+                <ul class="meal-results">
+                  @for (meal of mealResults(); track meal.idMeal) {
+                    <li>
+                      <button type="button" (click)="pickMeal(meal)">
+                        <img [src]="meal.strMealThumb + '/small'" [alt]="" />
+                        <span>{{ meal.strMeal }}</span>
+                        <small>{{ meal.strArea }}</small>
+                      </button>
+                    </li>
+                  }
+                </ul>
+              } @else if (mealSearchDone()) {
+                <p class="hint">Aucun plat trouvé. Essaie un autre mot-clé (en anglais).</p>
+              }
+            </div>
+          }
+
+          <form [formGroup]="favoriteForm" (ngSubmit)="save()" class="modal__form" novalidate>
+            @if (favoriteForm.value.image) {
+              <img class="preview" [src]="favoriteForm.value.image" alt="" />
+            }
+            <div class="row">
+              <label class="field"><span>Nom du plat *</span><input formControlName="name" /></label>
+              <label class="field"><span>Pays / cuisine</span><input formControlName="country" /></label>
+            </div>
+            <div class="row">
+              <label class="field"><span>Identifiant TheMealDB *</span><input formControlName="idMeal" inputmode="numeric" /></label>
+              <label class="field"><span>Image (URL)</span><input formControlName="image" /></label>
+            </div>
+            @if (favoriteForm.touched && favoriteForm.invalid) {
+              <small class="field-error">Choisis un plat dans la recherche ci-dessus ou renseigne le nom et l'identifiant.</small>
+            }
+            <label class="field">
+              <span>Mon commentaire</span>
+              <textarea formControlName="comment" rows="3" placeholder="Ce que j'ai aimé, mes ajustements…"></textarea>
+            </label>
+            <div class="modal__actions">
+              <button type="button" class="btn btn--ghost" (click)="cancel()">Annuler</button>
+              <button type="submit" class="btn btn--primary" [disabled]="saving()">
+                @if (saving()) { <span class="spinner" aria-hidden="true"></span> } Enregistrer
+              </button>
+            </div>
+          </form>
+        }
+
+        @case ('tasted') {
+          <form [formGroup]="tastedForm" (ngSubmit)="save()" class="modal__form" novalidate>
+            @if (!editingId()) {
+              <label class="field">
+                <span>Choisir parmi les destinations</span>
+                <select (change)="pickDestination($any($event.target).value)">
+                  <option value="">— Sélectionner un pays —</option>
+                  @for (destination of destinations; track destination.code) {
+                    <option [value]="destination.name">{{ destination.flag }} {{ destination.name }}</option>
+                  }
+                </select>
+              </label>
+            }
+            <div class="row">
+              <label class="field"><span>Pays *</span><input formControlName="name" /></label>
+              <label class="field"><span>Code pays (2-3 lettres) *</span><input formControlName="code" maxlength="3" /></label>
+            </div>
+            <div class="row">
+              <label class="field"><span>Drapeau (emoji)</span><input formControlName="flag" /></label>
+              <label class="field"><span>Date *</span><input type="date" formControlName="date" /></label>
+            </div>
+            @if (tastedForm.touched && tastedForm.invalid) {
+              <small class="field-error">Le pays, un code de 2 ou 3 lettres et la date sont obligatoires.</small>
+            }
+            <div class="modal__actions">
+              <button type="button" class="btn btn--ghost" (click)="cancel()">Annuler</button>
+              <button type="submit" class="btn btn--primary" [disabled]="saving()">
+                @if (saving()) { <span class="spinner" aria-hidden="true"></span> } Enregistrer
+              </button>
+            </div>
+          </form>
+        }
+
+        @case ('notes') {
+          <form [formGroup]="noteForm" (ngSubmit)="save()" class="modal__form" novalidate>
+            <label class="field">
+              <span>Plat ou pays concerné</span>
+              <input formControlName="target" list="note-targets" placeholder="Choisis dans ton carnet ou écris librement" />
+              <datalist id="note-targets">
+                @for (target of noteTargets(); track target) {
+                  <option [value]="target"></option>
+                }
+              </datalist>
+            </label>
+
+            <div class="field">
+              <span id="rating-label">Ma note</span>
+              <div class="star-input" role="radiogroup" aria-labelledby="rating-label">
+                @for (star of stars; track star) {
+                  <button
+                    type="button"
+                    role="radio"
+                    [attr.aria-checked]="noteForm.value.rating === star"
+                    [attr.aria-label]="star + ' étoile(s)'"
+                    [class.on]="star <= (noteForm.value.rating ?? 0)"
+                    (click)="setRating(star)"
+                  >★</button>
+                }
+                <span class="star-input__value">{{ noteForm.value.rating }}/5</span>
+              </div>
+            </div>
+
+            <label class="field">
+              <span>Commentaire *</span>
+              <textarea rows="4" formControlName="text" placeholder="Texture, saveurs, souvenirs…"></textarea>
+              @if (noteForm.controls.text.touched && noteForm.controls.text.invalid) {
+                <small class="field-error">Le commentaire est obligatoire.</small>
+              }
+            </label>
+            <div class="modal__actions">
+              <button type="button" class="btn btn--ghost" (click)="cancel()">Annuler</button>
+              <button type="submit" class="btn btn--primary" [disabled]="saving()">
+                @if (saving()) { <span class="spinner" aria-hidden="true"></span> } Enregistrer
+              </button>
+            </div>
+          </form>
+        }
+      }
+    </div>
+  </div>
+}
+
+<!-- ================= CONFIRMATION DE SUPPRESSION ================= -->
+@if (pendingDelete(); as pending) {
+  <div class="modal" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" (keydown.escape)="pendingDelete.set(null)">
+    <div class="modal__backdrop" (click)="pendingDelete.set(null)"></div>
+    <div class="modal__panel modal__panel--sm">
+      <span class="state__icon" aria-hidden="true">🗑</span>
+      <h2 id="confirm-title">Supprimer « {{ pending.label }} » ?</h2>
+      <p class="confirm-text">Cette action est définitive.</p>
+      <div class="modal__actions">
+        <button type="button" class="btn btn--ghost" (click)="pendingDelete.set(null)">Annuler</button>
+        <button type="button" class="btn btn--danger" (click)="confirmRemove()" [disabled]="deleting()">
+          @if (deleting()) { <span class="spinner" aria-hidden="true"></span> } Supprimer
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- ================= SUPPRESSION GROUPÉE ================= -->
+@if (confirmBulk()) {
+  <div class="modal" role="alertdialog" aria-modal="true" aria-labelledby="bulk-title" (keydown.escape)="confirmBulk.set(false)">
+    <div class="modal__backdrop" (click)="confirmBulk.set(false)"></div>
+    <div class="modal__panel modal__panel--sm">
+      <span class="state__icon" aria-hidden="true">🗑</span>
+      <h2 id="bulk-title">Supprimer {{ selectedCount() }} favori{{ selectedCount() > 1 ? 's' : '' }} ?</h2>
+      <p class="confirm-text">Les plats sélectionnés seront retirés de ton carnet. Cette action est définitive.</p>
+      <div class="modal__actions">
+        <button type="button" class="btn btn--ghost" (click)="confirmBulk.set(false)">Annuler</button>
+        <button type="button" class="btn btn--danger" (click)="bulkRemove()" [disabled]="deleting()">
+          @if (deleting()) { <span class="spinner" aria-hidden="true"></span> } Supprimer
+        </button>
+      </div>
+    </div>
+  </div>
+}

@@ -1,86 +1,185 @@
-<main class="home-page">
-  <section class="hero">
-    <div class="hero-content">
-      <span class="hero-eyebrow">Partageons une faim de voyage</span>
-      <h1>Le monde est dans <span>ton assiette.</span></h1>
-      <p>
-        Laisse-toi surprendre par une cuisine, découvre une recette ou trouve
-        ton prochain restaurant préféré autour de toi.
+<!-- ================= HERO ================= -->
+<section class="hero">
+  <div class="container hero__inner">
+    <div class="hero__content">
+      <span class="eyebrow">Voyage culinaire · {{ destinationsCount }} pays</span>
+      <h1>Le monde entier, <em>dans ton assiette.</em></h1>
+      <p class="hero__lead">
+        Tourne la roulette, voyage de recette en recette, trouve la bonne table près de chez toi
+        et garde chaque saveur dans ton carnet de bord gourmand.
       </p>
 
-      <div class="hero-actions">
-        <a class="primary-action" routerLink="/roulette">
-          Lancer la roulette
-          <span aria-hidden="true">→</span>
-        </a>
-        <a class="secondary-action" routerLink="/map">
-          Explorer autour de moi
-        </a>
+      <div class="hero__actions">
+        <a class="btn btn--primary btn--lg" routerLink="/roulette">✦ Lancer la roulette</a>
+        <a class="btn btn--ghost btn--lg" routerLink="/recipes">Explorer les recettes</a>
       </div>
 
-      <div class="hero-proof">
-        <div class="proof-avatars" aria-hidden="true">
-          <span>🍜</span>
-          <span>🍕</span>
-          <span>🥗</span>
-        </div>
-        <p><strong>Une nouvelle destination</strong><br />à chaque envie</p>
+      <ul class="hero__proof">
+        <li><strong>{{ destinationsCount }}</strong><span>destinations</span></li>
+        <li><strong>Pas à pas</strong><span>recettes et vidéos</span></li>
+        <li><strong>3&nbsp;km</strong><span>de restaurants autour de toi</span></li>
+      </ul>
+    </div>
+
+    <div class="hero__visual" aria-hidden="true">
+      <figure class="tile tile--main">
+        <img src="https://www.themealdb.com/images/media/meals/wtsvxx1511296896.jpg" alt="" />
+        <figcaption>🇮🇹 Lasagne</figcaption>
+      </figure>
+      <figure class="tile tile--top">
+        <img src="https://www.themealdb.com/images/media/meals/g046bb1663960946.jpg" alt="" />
+        <figcaption>🇯🇵 Sushi</figcaption>
+      </figure>
+      <figure class="tile tile--bottom">
+        <img src="https://www.themealdb.com/images/media/meals/yuwtuu1511295751.jpg" alt="" />
+        <figcaption>🇲🇦 Tajine d'agneau</figcaption>
+      </figure>
+      <div class="stamp-badge">
+        <span>Prochain départ</span>
+        <strong>🌍 ?</strong>
       </div>
     </div>
+  </div>
+</section>
 
-    <div class="hero-visual" aria-label="Voyage culinaire autour du monde">
-      <div class="orbit orbit-one"></div>
-      <div class="orbit orbit-two"></div>
+<!-- ================= BANDEAU ================= -->
+<div class="marquee" aria-hidden="true">
+  <div class="marquee__track">
+    @for (destination of marquee; track $index) {
+      <span>{{ destination.flag }} {{ destination.name }}</span>
+    }
+  </div>
+</div>
 
-      <div class="world-card">
-        <span class="world-card__eyebrow">AUJOURD'HUI</span>
-        <span class="world-card__flag" aria-hidden="true">🍲</span>
-        <strong>Une cuisine surprise</strong>
-        <small>Prête à partir ?</small>
+<!-- ================= FONCTIONNALITÉS ================= -->
+<section class="container section">
+  <div class="section__head">
+    <span class="eyebrow">Quatre façons de voyager</span>
+    <h2>Ton passeport pour les cuisines du monde</h2>
+  </div>
+
+  <div class="features">
+    <a class="feature feature--paprika" routerLink="/roulette">
+      <span class="feature__num">01</span>
+      <span class="feature__icon" aria-hidden="true">🎲</span>
+      <h3>Roulette culinaire</h3>
+      <p>Laisse le hasard choisir un pays : sa fiche, son drapeau, ses spécialités et leurs recettes.</p>
+      <span class="feature__cta">Faire tourner →</span>
+    </a>
+    <a class="feature feature--saffron" routerLink="/recipes">
+      <span class="feature__num">02</span>
+      <span class="feature__icon" aria-hidden="true">🍲</span>
+      <h3>Recettes du monde</h3>
+      <p>Cherche par nom, ingrédient, pays ou catégorie. Ingrédients, étapes et vidéos inclus.</p>
+      <span class="feature__cta">Chercher une recette →</span>
+    </a>
+    <a class="feature feature--cardamom" routerLink="/map">
+      <span class="feature__num">03</span>
+      <span class="feature__icon" aria-hidden="true">📍</span>
+      <h3>Restaurants proches</h3>
+      <p>Une adresse ou ta position, une cuisine : les bonnes tables apparaissent sur la carte.</p>
+      <span class="feature__cta">Ouvrir la carte →</span>
+    </a>
+    <a class="feature feature--plum" routerLink="/journal">
+      <span class="feature__num">04</span>
+      <span class="feature__icon" aria-hidden="true">📔</span>
+      <h3>Carnet Food Trip</h3>
+      <p>Tes plats favoris, ton passeport des pays goûtés et tes notes de dégustation.</p>
+      <span class="feature__cta">Ouvrir mon carnet →</span>
+    </a>
+  </div>
+</section>
+
+<!-- ================= INSPIRATION ================= -->
+<section class="inspiration">
+  <div class="container">
+    <div class="section__head section__head--row">
+      <div>
+        <span class="eyebrow">Inspiration du moment</span>
+        <h2>Quatre plats, quatre voyages</h2>
       </div>
-
-      <div class="floating-food floating-food--one" aria-hidden="true">🥐</div>
-      <div class="floating-food floating-food--two" aria-hidden="true">🍣</div>
-      <div class="floating-food floating-food--three" aria-hidden="true">🍝</div>
-    </div>
-  </section>
-
-  <section class="discover">
-    <div class="section-heading">
-      <span class="eyebrow">COMMENT VOYAGER ?</span>
-      <h2>Trois envies, trois façons de partir</h2>
+      <button type="button" class="btn btn--ghost" (click)="loadInspirations()" [disabled]="loadingInspirations()">
+        @if (loadingInspirations()) { <span class="spinner" aria-hidden="true"></span> } @else { ↻ }
+        Nouvelles idées
+      </button>
     </div>
 
-    <div class="feature-grid">
-      <a class="feature-card feature-card--coral" routerLink="/roulette">
-        <span class="feature-card__icon" aria-hidden="true">🎲</span>
-        <div>
-          <small>1 · Surprise-moi</small>
-          <h3>Tourne la roulette</h3>
-          <p>Fais confiance au hasard et découvre une nouvelle cuisine du monde.</p>
-        </div>
-        <span class="feature-card__arrow" aria-hidden="true">→</span>
-      </a>
+    @if (loadingInspirations()) {
+      <div class="card-grid">
+        @for (i of [1, 2, 3, 4]; track i) {
+          <div class="skeleton-card">
+            <div class="skeleton"></div>
+            <div><span class="skeleton skeleton-line"></span><span class="skeleton skeleton-line skeleton-line--short"></span></div>
+          </div>
+        }
+      </div>
+    } @else if (inspirations().length) {
+      <div class="card-grid">
+        @for (meal of inspirations(); track meal.idMeal) {
+          <article class="meal-card">
+            <div class="meal-card__media">
+              <img [src]="meal.strMealThumb" [alt]="meal.strMeal" loading="lazy" />
+              @if (meal.strArea) { <span class="chip chip--glass">{{ areaLabel(meal.strArea) }}</span> }
+            </div>
+            <div class="meal-card__body">
+              <h3>{{ meal.strMeal }}</h3>
+              @if (meal.strCategory) { <span class="chip">{{ meal.strCategory }}</span> }
+              <a class="meal-card__link meal-card__stretch" [routerLink]="['/details-recipes', meal.idMeal]" [queryParams]="{ from: 'recipes' }">Voir la recette</a>
+            </div>
+          </article>
+        }
+      </div>
+    } @else {
+      <div class="state">
+        <span class="state__icon" aria-hidden="true">🍽️</span>
+        <h3>Les cuisines sont fermées pour l'instant</h3>
+        <p>TheMealDB ne répond pas. Réessaie dans un instant.</p>
+        <button type="button" class="btn btn--primary" (click)="loadInspirations()">Réessayer</button>
+      </div>
+    }
+  </div>
+</section>
 
-      <a class="feature-card feature-card--yellow" routerLink="/recipes">
-        <span class="feature-card__icon" aria-hidden="true">🥘</span>
-        <div>
-          <small>2 · Passe à table</small>
-          <h3>Explore les recettes</h3>
-          <p>Retrouve les plats, les saveurs et les étapes pour les préparer chez toi.</p>
-        </div>
-        <span class="feature-card__arrow" aria-hidden="true">→</span>
-      </a>
+<!-- ================= DESTINATIONS ================= -->
+<section class="container section">
+  <div class="section__head">
+    <span class="eyebrow">Destinations populaires</span>
+    <h2>Par où commencer ?</h2>
+  </div>
 
-      <a class="feature-card feature-card--mint" routerLink="/map">
-        <span class="feature-card__icon" aria-hidden="true">📍</span>
-        <div>
-          <small>3 · Sors découvrir</small>
-          <h3>Va dans le quartier</h3>
-          <p>Recherche une adresse puis repère les restaurants autour de toi.</p>
-        </div>
-        <span class="feature-card__arrow" aria-hidden="true">→</span>
+  <div class="destinations">
+    @for (destination of featured; track destination.code) {
+      <a class="destination" routerLink="/recipes" [queryParams]="{ area: destination.area }">
+        <span class="destination__flag" aria-hidden="true">{{ destination.flag }}</span>
+        <span>
+          <strong>{{ destination.name }}</strong>
+          <small>{{ destination.region }}</small>
+        </span>
+        <span class="destination__arrow" aria-hidden="true">→</span>
       </a>
+    }
+  </div>
+</section>
+
+<!-- ================= APPEL À L'ACTION ================= -->
+<section class="container cta-band-wrap">
+  <div class="cta-band">
+    <div>
+      <span class="eyebrow">Embarquement immédiat</span>
+      @if (auth.isLoggedIn()) {
+        <h2>Bon retour, {{ auth.user()?.name }} ! Où va-t-on aujourd'hui&nbsp;?</h2>
+      } @else {
+        <h2>Crée ton carnet et garde une trace de chaque saveur.</h2>
+      }
     </div>
-  </section>
-</main>
+    <div class="cta-band__actions">
+      @if (auth.isLoggedIn()) {
+        <a class="btn btn--primary btn--lg" routerLink="/roulette">Lancer la roulette</a>
+        <a class="btn btn--ghost btn--lg light" routerLink="/journal">Mon carnet</a>
+      } @else {
+        <a class="btn btn--primary btn--lg" routerLink="/register">Créer mon compte</a>
+        <a class="btn btn--ghost btn--lg light" routerLink="/login">J'ai déjà un compte</a>
+      }
+    </div>
+  </div>
+</section>

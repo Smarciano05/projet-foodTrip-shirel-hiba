@@ -1,101 +1,156 @@
-
-<div class="recipe-page">
-
-  @if (loading()) {
-    <div class="loading-state">
-      <span>🍽️</span>
-      <h2>Préparation de ta recette...</h2>
-      <p>Nous réunissons tous les ingrédients.</p>
+@if (loading()) {
+  <div class="container page">
+    <div class="detail-skeleton">
+      <div class="skeleton" style="aspect-ratio: 4 / 3"></div>
+      <div class="skeleton-stack">
+        <div class="skeleton" style="height: 14px; width: 30%"></div>
+        <div class="skeleton" style="height: 48px; width: 80%"></div>
+        <div class="skeleton" style="height: 18px; width: 60%"></div>
+        <div class="skeleton" style="height: 44px; width: 50%"></div>
+      </div>
     </div>
-  }
-
-  @else if (error() || !meal()) {
-    <div class="empty-state">
-      <span>🥺</span>
-      <h2>Recette introuvable</h2>
-      <p>Cette recette n'est pas disponible.</p>
-      <a routerLink="/roulette">Retour à la roulette</a>
+  </div>
+} @else if (error() || !meal()) {
+  <div class="container page">
+    <div class="state">
+      <span class="state__icon" aria-hidden="true">🥺</span>
+      <h3>Recette introuvable</h3>
+      <p>Cette recette n'est pas disponible ou le service TheMealDB ne répond pas.</p>
+      <a class="btn btn--primary" [routerLink]="backRoute()">{{ backLabel() }}</a>
     </div>
-  }
+  </div>
+} @else {
+  @let recipe = meal()!;
 
-  @else {
-    <article class="recipe-content">
-
-      <a class="back-link" [routerLink]="backRoute()">
-        ← Retour
-      </a>
-
-      <section class="recipe-hero">
-        <div class="recipe-image">
-          <img [src]="meal()!.strMealThumb" [alt]="meal()!.strMeal">
+  <article class="recipe">
+    <!-- ============ EN-TÊTE ============ -->
+    <header class="recipe-hero">
+      <div class="container recipe-hero__inner">
+        <div class="recipe-hero__media">
+          <img [src]="recipe.strMealThumb" [alt]="recipe.strMeal" />
         </div>
 
-        <div class="recipe-intro">
-          <span class="eyebrow">FOODTRIP · CARNET DE VOYAGE</span>
-          <h1>{{ meal()!.strMeal }}</h1>
+        <div class="recipe-hero__intro">
+          <a class="back-link" [routerLink]="backRoute()">← {{ backLabel() }}</a>
+          <span class="eyebrow">Carnet de voyage culinaire</span>
+          <h1>{{ recipe.strMeal }}</h1>
 
-          <p class="recipe-description">
-            Découvre cette spécialité culinaire et apprends à la préparer chez toi.
-          </p>
+          <div class="tags">
+            @if (recipe.strArea) { <span class="chip chip--saffron">{{ areaLabel() }}</span> }
+            @if (recipe.strCategory) { <span class="chip chip--cardamom">{{ recipe.strCategory }}</span> }
+            @for (tag of tags(); track tag) { <span class="chip">#{{ tag }}</span> }
+          </div>
 
-          <div class="recipe-tags">
-            @if (meal()!.strArea) {
-              <span>🌍 {{ meal()!.strArea }}</span>
+          <dl class="facts">
+            <div><dt>Ingrédients</dt><dd>{{ ingredients().length }}</dd></div>
+            <div><dt>Étapes</dt><dd>{{ steps().length }}</dd></div>
+            <div><dt>Vidéo</dt><dd>{{ videoUrl() ? 'Oui' : '—' }}</dd></div>
+          </dl>
+
+          <div class="actions">
+            <button
+              type="button"
+              class="btn btn--lg"
+              [class.btn--primary]="!favorites.isFavorite(recipe.idMeal)"
+              [class.btn--soft]="favorites.isFavorite(recipe.idMeal)"
+              [disabled]="favorites.isBusy(recipe.idMeal)"
+              [attr.aria-pressed]="favorites.isFavorite(recipe.idMeal)"
+              (click)="toggleFavorite()"
+            >
+              {{ favorites.isFavorite(recipe.idMeal) ? '♥ Dans mes favoris' : '♡ Ajouter aux favoris' }}
+            </button>
+            @if (videoUrl()) {
+              <button type="button" class="btn btn--ghost btn--lg" (click)="scrollToVideo()">▶ Voir la vidéo</button>
             }
-            @if (meal()!.strCategory) {
-              <span>🍴 {{ meal()!.strCategory }}</span>
-            }
+            <button type="button" class="btn btn--ghost btn--lg" (click)="print()">Imprimer</button>
           </div>
         </div>
-      </section>
-
-      <section class="ingredients-section">
-        <div class="section-heading">
-          <span class="eyebrow">CE QU'IL TE FAUT</span>
-          <h2>Les ingrédients</h2>
-          <p>Tous les ingrédients nécessaires à ta préparation.</p>
-        </div>
-
-        <div class="ingredients-grid">
-          @for (ingredient of ingredients(); track $index) {
-            <div class="ingredient-item">
-              <span class="ingredient-icon">✦</span>
-              <div>
-                <strong>{{ ingredient.name }}</strong>
-                <small>{{ ingredient.measure || 'Selon tes envies' }}</small>
-              </div>
-            </div>
-          }
-        </div>
-      </section>
-
-      <section class="instructions-section">
-        <div class="section-heading">
-          <span class="eyebrow">À TOI DE JOUER</span>
-          <h2>La préparation</h2>
-          <p>Suis les étapes pour réaliser cette recette.</p>
-        </div>
-
-        <div class="instructions-card">
-          <p>{{ meal()!.strInstructions }}</p>
-        </div>
-
-        @if (meal()!.strYoutube) {
-          <a class="youtube-link"
-             [href]="meal()!.strYoutube"
-             target="_blank"
-             rel="noopener noreferrer">
-            ▶ Voir la vidéo de préparation
-          </a>
-        }
-      </section>
-
-      <div class="recipe-footer">
-        <span>💜</span>
-        <p>Bon appétit et bon voyage dans l'assiette !</p>
       </div>
+    </header>
 
-    </article>
-  }
+    <!-- ============ CONTENU ============ -->
+    <div class="container recipe-body">
+      <aside class="ingredients card">
+        <div class="ingredients__head">
+          <h2>Ingrédients</h2>
+          <span class="chip chip--paprika">{{ checked().size }}/{{ ingredients().length }}</span>
+        </div>
+        <div class="progress" role="progressbar" [attr.aria-valuenow]="progress()" aria-valuemin="0" aria-valuemax="100" aria-label="Ingrédients réunis">
+          <span [style.width.%]="progress()"></span>
+        </div>
+        <p class="ingredients__hint">Coche les ingrédients au fur et à mesure.</p>
 
-</div>
+        <ul>
+          @for (ingredient of ingredients(); track $index) {
+            <li>
+              <button
+                type="button"
+                class="ingredient"
+                [class.is-checked]="checked().has($index)"
+                [attr.aria-pressed]="checked().has($index)"
+                (click)="toggleIngredient($index)"
+              >
+                <span class="ingredient__check" aria-hidden="true">✓</span>
+                <img [src]="ingredientImage(ingredient.name)" alt="" loading="lazy" (error)="hideImage($event)" />
+                <span class="ingredient__text">
+                  <strong>{{ ingredient.name }}</strong>
+                  <small>{{ ingredient.measure || 'Selon tes envies' }}</small>
+                </span>
+              </button>
+            </li>
+          }
+        </ul>
+
+        <div class="shopping">
+          <p>
+            <strong>Liste de courses</strong>
+            <span>{{ shoppingItems().length }} ingrédient(s) non coché(s)</span>
+          </p>
+          <div class="shopping__actions">
+            <button type="button" class="btn btn--dark btn--sm" (click)="copyShoppingList()" [disabled]="!shoppingItems().length">Copier</button>
+            <button type="button" class="btn btn--ghost btn--sm" (click)="downloadShoppingList()" [disabled]="!shoppingItems().length">Télécharger</button>
+          </div>
+        </div>
+      </aside>
+
+      <section class="instructions">
+        <h2>Préparation</h2>
+        <ol class="steps">
+          @for (step of steps(); track $index) {
+            <li class="step">
+              <span class="step__num" aria-hidden="true">{{ $index + 1 }}</span>
+              <p>{{ step }}</p>
+            </li>
+          }
+        </ol>
+
+        <app-recipe-nutrition [ingredients]="ingredients()" />
+
+        @if (videoUrl(); as video) {
+          <div id="video" class="video">
+            <h2>En vidéo</h2>
+            <div class="video__frame">
+              <iframe
+                [src]="video"
+                [title]="'Vidéo de préparation : ' + recipe.strMeal"
+                loading="lazy"
+                allow="accelerometer; encrypted-media; gyroscope; picture-in-picture"
+                allowfullscreen
+              ></iframe>
+            </div>
+          </div>
+        }
+
+        @if (recipe.strSource) {
+          <a class="source" [href]="recipe.strSource" target="_blank" rel="noopener noreferrer">Source originale de la recette ↗</a>
+        }
+
+        <div class="bon-appetit">
+          <span aria-hidden="true">🍽️</span>
+          <p>Bon appétit et bon voyage dans l'assiette !</p>
+          <a routerLink="/roulette" class="btn btn--dark btn--sm">Découvrir un autre pays</a>
+        </div>
+      </section>
+    </div>
+  </article>
+}

@@ -28,6 +28,7 @@ export function makeServer() {
 
     routes() {
       this.passthrough('https://www.themealdb.com/**');
+      this.passthrough('https://countries.dev/**');
       this.passthrough('https://api.restcountries.com/**');
       this.passthrough('https://flags.restcountries.com/**');
       this.passthrough('https://data.geopf.fr/**');
@@ -37,6 +38,7 @@ export function makeServer() {
       this.passthrough('https://photon.komoot.io/**');
       this.passthrough('https://overpass-api.de/**');
       this.passthrough('https://overpass.kumi.systems/**');
+      this.passthrough('https://api.nal.usda.gov/**');
       this.passthrough('https://countries.dev/**');
 
       this.namespace = 'api';
@@ -92,12 +94,15 @@ export function makeServer() {
         const user = currentUser(schema, request);
         if (!user) return unauthorized();
         const { name, email } = JSON.parse(request.requestBody);
+        if (email && email !== user.email && schema.findBy('user', { email })) {
+          return new Response(409, {}, { message: 'Cet email est déjà utilisé' });
+        }
         user.update({ name: name ?? user.name, email: email ?? user.email });
         persist(schema);
         return publicUser(user);
       });
 
-      // ---------- Carnet (CRUD), utilisé plus tard ----------
+      // ---------- CRUD du carnet ----------
       const collections = [
         { path: 'favorites', type: 'favorite' },
         { path: 'tasted', type: 'tasted' },

@@ -3,6 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { Observable, catchError, of, tap } from 'rxjs';
 import { AuthResponse, User } from './models/user';
+import { safeStorage } from './storage';
 
 const TOKEN_KEY = 'token';
 const USER_KEY = 'user';
@@ -34,6 +35,14 @@ export class Auth {
     this.router.navigate(['/login']);
   }
 
+  /** Appelé par l'intercepteur quand l'API répond 401 (token invalide). */
+  expireSession(): void {
+    this.clearSession();
+    this.router.navigate(['/login'], {
+      queryParams: { returnUrl: this.router.url, expired: 1 },
+    });
+  }
+
   getProfile(): Observable<User> {
     return this.http.get<User>('/api/profile').pipe(tap((u) => this.setUser(u)));
   }
@@ -43,24 +52,24 @@ export class Auth {
   }
 
   private saveSession(res: AuthResponse): void {
-    localStorage.setItem(TOKEN_KEY, res.token);
+    safeStorage.set(TOKEN_KEY, res.token);
     this.setUser(res.user);
   }
 
   private setUser(user: User): void {
-    localStorage.setItem(USER_KEY, JSON.stringify(user));
+    safeStorage.set(USER_KEY, JSON.stringify(user));
     this._user.set(user);
   }
 
   private clearSession(): void {
-    localStorage.removeItem(TOKEN_KEY);
-    localStorage.removeItem(USER_KEY);
+    safeStorage.remove(TOKEN_KEY);
+    safeStorage.remove(USER_KEY);
     this._user.set(null);
   }
 
   private readStoredUser(): User | null {
     try {
-      const raw = localStorage.getItem(USER_KEY);
+      const raw = safeStorage.get(USER_KEY);
       return raw ? (JSON.parse(raw) as User) : null;
     } catch {
       return null;

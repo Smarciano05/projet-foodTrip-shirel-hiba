@@ -1,50 +1,148 @@
-<main class="map-page">
-  <header class="map-header">
-    <span class="eyebrow">FOODTRIP · À PROXIMITÉ</span>
-    <h1>Trouve ta prochaine adresse gourmande</h1>
-    <p>Choisis une cuisine et une adresse pour découvrir les restaurants autour de toi.</p>
+<section class="container page map-page">
+  <header class="page-hero">
+    <span class="eyebrow">Restaurants à proximité</span>
+    <h1>Trouve ta prochaine <em>adresse gourmande</em></h1>
+    <p>Choisis une adresse (ou ta position) et une cuisine : on te montre les restaurants dans un rayon de {{ radiusKm }} km.</p>
   </header>
 
-  <section class="map-panel" aria-label="Recherche de restaurants">
-    <form class="search-form" (ngSubmit)="searchRestaurants()">
-      <label>
-        <span>Adresse ou lieu dans le monde</span>
+  <form class="search card" (ngSubmit)="searchRestaurants()" autocomplete="off">
+    <div class="field address-field">
+      <label for="address">Adresse ou lieu</label>
+      <div class="combo">
+        <span class="combo__icon" aria-hidden="true">⌕</span>
         <input
+          id="address"
           type="search"
           name="address"
-          [(ngModel)]="address"
+          [ngModel]="address"
+          (ngModelChange)="onAddressInput($event)"
+          (keydown)="onAddressKeydown($event)"
+          (focus)="showSuggestions.set(suggestions().length > 0)"
+          (blur)="hideSuggestionsSoon()"
           placeholder="Ex. 10 rue de Rivoli, Paris ou Times Square, New York"
-          autocomplete="street-address"
+          role="combobox"
+          aria-autocomplete="list"
+          aria-controls="address-suggestions"
+          [attr.aria-expanded]="showSuggestions()"
+          [attr.aria-activedescendant]="highlighted() >= 0 ? 'suggestion-' + highlighted() : null"
           required
         />
-      </label>
+        @if (showSuggestions()) {
+          <ul id="address-suggestions" class="suggestions" role="listbox">
+            @for (suggestion of suggestions(); track $index; let i = $index) {
+              <li
+                [id]="'suggestion-' + i"
+                role="option"
+                [attr.aria-selected]="highlighted() === i"
+                [class.is-active]="highlighted() === i"
+                (mousedown)="$event.preventDefault(); selectSuggestion(suggestion)"
+              >
+                <span class="suggestions__pin" aria-hidden="true">📍</span>
+                <span class="suggestions__text">
+                  <strong>{{ suggestion.label }}</strong>
+                  <small>{{ suggestion.detail }}</small>
+                </span>
+                <span class="suggestions__src">{{ suggestion.source }}</span>
+              </li>
+            }
+          </ul>
+        }
+      </div>
+    </div>
 
-      <label>
-        <span>Type de cuisine</span>
-        <select name="cuisine" [(ngModel)]="selectedCuisine">
-          <option value="">Toutes les cuisines</option>
-          @for (cuisine of cuisines; track cuisine.tag) {
-            <option [value]="cuisine.tag">{{ cuisine.label }}</option>
-          }
-        </select>
-      </label>
+    <label class="field">
+      <span>Type de cuisine</span>
+      <select name="cuisine" [(ngModel)]="selectedCuisine">
+        <option value="">Toutes les cuisines</option>
+        @for (cuisine of cuisines; track cuisine.tag) {
+          <option [value]="cuisine.tag">{{ cuisine.label }}</option>
+        }
+      </select>
+    </label>
 
-      <button type="submit" [disabled]="loading || !address.trim()">
-        {{ loading ? 'Recherche…' : 'Rechercher' }}
+    <div class="search__actions">
+      <button type="submit" class="btn btn--primary btn--lg" [disabled]="loading() || !address.trim()">
+        @if (loading()) {
+          <span class="spinner" aria-hidden="true"></span> Recherche…
+        } @else {
+          Rechercher
+        }
       </button>
-    </form>
+      <button
+        type="button"
+        class="btn btn--ghost btn--lg"
+        (click)="locateMe()"
+        [disabled]="locating() || loading()"
+        title="Utiliser ma position"
+      >
+        @if (locating()) { <span class="spinner" aria-hidden="true"></span> } @else { <span aria-hidden="true">◎</span> }
+        Autour de moi
+      </button>
+    </div>
+  </form>
 
-    <p class="search-hint">
-      <strong>Adresse recherchée :</strong> point de départ sur la carte.
-      <strong>Icônes restaurant :</strong> adresses trouvées dans un rayon de 3 km.
-      Les résultats dépendent des informations disponibles dans OpenStreetMap.
-    </p>
+  @if (status()) {
+    <p class="status status--{{ statusKind() }}" role="status" aria-live="polite">{{ status() }}</p>
+  }
 
-    @if (status) {
-      <p class="search-status" role="status" aria-live="polite">{{ status }}</p>
-    }
+  <div class="layout">
+    <aside class="results card" aria-label="Liste des restaurants">
+      <div class="results__head">
+        <h2>Restaurants</h2>
+        @if (resultCount() !== null) {
+          <span class="chip chip--paprika">{{ resultCount() }}</span>
+        }
+      </div>
 
-    <div id="map" aria-label="Carte des restaurants trouvés"></div>
-    <p class="map-attribution">Carte © OpenStreetMap contributors</p>
-  </section>
-</main>
+      @if (loading()) {
+        <ul class="results__list">
+          @for (i of [1, 2, 3, 4, 5]; track i) {
+            <li class="result-skeleton">
+              <span class="skeleton" style="height: 16px; width: 70%"></span>
+              <span class="skeleton" style="height: 12px; width: 45%"></span>
+            </li>
+          }
+        </ul>
+      } @else if (restaurants().length) {
+        <ul class="results__list">
+          @for (item of restaurants(); track item.key) {
+            <li>
+              <button
+                type="button"
+                class="result"
+                [class.is-active]="activeKey() === item.key"
+                (click)="focusRestaurant(item)"
+              >
+                <span class="result__icon" aria-hidden="true">🍴</span>
+                <span class="result__body">
+                  <strong>{{ item.name }}</strong>
+                  @if (item.cuisine) { <small class="result__cuisine">{{ item.cuisine }}</small> }
+                  <small>{{ item.address || 'Adresse non renseignée' }}</small>
+                </span>
+                <span class="result__distance">{{ formatDistance(item.distance) }}</span>
+              </button>
+            </li>
+          }
+        </ul>
+      } @else {
+        <div class="results__empty">
+          <span aria-hidden="true">🗺️</span>
+          @if (resultCount() === 0) {
+            <p>Aucun restaurant ici. Élargis la cuisine ou essaie une autre adresse.</p>
+          } @else {
+            <p>Lance une recherche pour voir la liste des restaurants, triés du plus proche au plus éloigné.</p>
+          }
+        </div>
+      }
+    </aside>
+
+    <div class="map-wrap">
+      <div id="map" aria-label="Carte des restaurants trouvés"></div>
+      <p class="legend">
+        <span><i class="legend__dot legend__dot--start"></i> Point de départ</span>
+        <span><i class="legend__dot"></i> Restaurant</span>
+        <span class="legend__credit">Données © OpenStreetMap · API Adresse · Photon · Nominatim</span>
+      </p>
+    </div>
+  </div>
+</section>

@@ -1,0 +1,323 @@
+/* ---------- Bonus : valeurs nutritionnelles ---------- */
+:host {
+  display: block;
+  margin-top: 40px;
+}
+
+.nutrition {
+  display: grid;
+  gap: 18px;
+  padding: 28px;
+
+  &__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+
+    h2 {
+      margin-top: 8px;
+      font-size: 1.6rem;
+    }
+  }
+
+  &__intro {
+    color: var(--ink-soft);
+  }
+
+  > .btn {
+    justify-self: start;
+  }
+
+  &__loading {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-weight: 600;
+    color: var(--ink-soft);
+  }
+
+  &__note {
+    font-size: 0.8rem;
+    color: var(--muted);
+  }
+}
+
+.servings {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  background: var(--sand);
+  border-radius: 999px;
+
+  button {
+    width: 34px;
+    height: 34px;
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--ink);
+    background: var(--surface);
+    border: 0;
+    border-radius: 50%;
+
+    &:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+  }
+
+  span {
+    min-width: 96px;
+    text-align: center;
+    font-size: 0.9rem;
+  }
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+
+.tile {
+  display: grid;
+  padding: 14px 16px;
+  background: var(--cream);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+
+  small {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  strong {
+    font-family: var(--font-display);
+    font-size: 1.7rem;
+    font-weight: 600;
+    line-height: 1.2;
+  }
+
+  span {
+    font-size: 0.8rem;
+    color: var(--muted);
+  }
+
+  &--kcal {
+    color: #fff;
+    background: var(--paprika);
+    border-color: var(--paprika);
+
+    small,
+    span {
+      color: rgb(255 255 255 / 80%);
+    }
+  }
+}
+
+.macro {
+  display: grid;
+  gap: 8px;
+
+  &__bar {
+    display: flex;
+    height: 10px;
+    overflow: hidden;
+    border-radius: 10px;
+    background: var(--sand);
+  }
+
+  &__legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    font-size: 0.82rem;
+    color: var(--ink-soft);
+
+    span {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    i {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+    }
+  }
+
+  .p {
+    background: var(--cardamom);
+  }
+
+  .c {
+    background: var(--saffron);
+  }
+
+  .f {
+    background: var(--paprika);
+  }
+}
+
+.facts-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+
+  th,
+  td {
+    padding: 10px 12px;
+    text-align: left;
+    border-bottom: 1px solid var(--line);
+  }
+
+  thead th {
+    font-size: 0.75rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  td {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  thead th:not(:first-child) {
+    text-align: right;
+  }
+
+  tbody th {
+    font-weight: 600;
+  }
+
+  .sub th {
+    padding-left: 28px;
+    font-weight: 400;
+    color: var(--ink-soft);
+  }
+}
+
+.breakdown-title {
+  margin-top: 8px;
+  font-size: 1.2rem;
+}
+
+.breakdown-hint {
+  margin-top: -10px;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.breakdown {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li.is-muted .breakdown__name strong {
+    color: var(--muted);
+  }
+
+  &__row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+    padding: 10px 12px;
+    text-align: left;
+    background: transparent;
+    border: 0;
+    border-radius: var(--radius-sm);
+    transition: background 0.2s;
+
+    &:hover:not(:disabled),
+    &[aria-expanded='true'] {
+      background: var(--cream);
+    }
+
+    &:disabled {
+      cursor: default;
+    }
+  }
+
+  &__name {
+    display: grid;
+    min-width: 0;
+
+    strong {
+      font-weight: 600;
+    }
+
+    small {
+      color: var(--muted);
+      font-size: 0.8rem;
+    }
+  }
+
+  &__kcal {
+    flex-shrink: 0;
+    font-weight: 700;
+    color: var(--paprika-dark);
+  }
+
+  &__status {
+    flex-shrink: 0;
+    font-size: 0.78rem;
+    color: var(--muted);
+  }
+}
+
+.per100 {
+  margin: 4px 12px 10px;
+  padding: 14px 16px;
+  background: var(--cream);
+  border-radius: var(--radius-sm);
+  animation: fade-up 0.25s var(--ease) both;
+
+  p {
+    margin-bottom: 10px;
+    font-size: 0.85rem;
+    color: var(--ink-soft);
+  }
+
+  dl {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+    gap: 10px;
+    margin: 0;
+  }
+
+  dt {
+    font-size: 0.72rem;
+    color: var(--muted);
+  }
+
+  dd {
+    margin: 0;
+    font-weight: 600;
+  }
+}
+
+@media (max-width: 640px) {
+  .nutrition {
+    padding: 20px;
+  }
+
+  .tiles {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .facts-table th,
+  .facts-table td {
+    padding: 8px 6px;
+  }
+}

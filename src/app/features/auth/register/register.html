@@ -1,47 +1,86 @@
-<section class="auth">
-  <h1>Créer un compte</h1>
+<section class="auth-shell">
+  <aside class="auth-visual">
+    <img src="https://www.themealdb.com/images/media/meals/g046bb1663960946.jpg" alt="" />
+    <span class="eyebrow">Embarquement</span>
+    <h2>Le monde entier, <em>une assiette</em> à la fois.</h2>
+    <p>Crée ton compte pour garder une trace de chaque saveur découverte au fil de tes voyages culinaires.</p>
+  </aside>
 
-  <form [formGroup]="form" (ngSubmit)="submit()">
-    <label>
-      Nom
-      <input type="text" formControlName="name" autocomplete="name" />
-    </label>
-    @if (form.controls.name.touched && form.controls.name.invalid) {
-    <p class="error">Le nom est obligatoire.</p>
-    }
+  <div class="auth-panel">
+    <div class="auth-card">
+      <h1>Créer un compte</h1>
+      <p>Gratuit, et ça prend moins d'une minute.</p>
 
-    <label>
-      Email
-      <input type="email" formControlName="email" autocomplete="email" />
-    </label>
-    @if (form.controls.email.touched && form.controls.email.invalid) {
-    <p class="error">Entrez un email valide.</p>
-    }
+      <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+        <label class="field">
+          <span>Prénom ou pseudo</span>
+          <input type="text" formControlName="name" autocomplete="name" placeholder="Ex. Hiba" />
+          @if (form.controls.name.touched && form.controls.name.invalid) {
+            <small class="field-error">
+              {{ form.controls.name.hasError('maxlength') ? '40 caractères maximum.' : 'Le nom est obligatoire.' }}
+            </small>
+          }
+        </label>
 
-    <label>
-      Mot de passe
-      <input type="password" formControlName="password" autocomplete="new-password" />
-    </label>
-    @if (form.controls.password.touched && form.controls.password.invalid) {
-    <p class="error">6 caractères minimum.</p>
-    }
+        <label class="field">
+          <span>Email</span>
+          <input type="email" formControlName="email" autocomplete="email" placeholder="toi@exemple.fr" />
+          @if (form.controls.email.touched && form.controls.email.invalid) {
+            <small class="field-error">Entre une adresse email valide.</small>
+          }
+        </label>
 
-    <label>
-      Confirmer le mot de passe
-      <input type="password" formControlName="confirm" autocomplete="new-password" />
-    </label>
-    @if (form.controls.confirm.touched && form.hasError('mismatch')) {
-    <p class="error">Les mots de passe ne correspondent pas.</p>
-    }
+        <label class="field">
+          <span>Mot de passe</span>
+          <div class="password">
+            <input
+              [type]="showPassword() ? 'text' : 'password'"
+              formControlName="password"
+              autocomplete="new-password"
+              placeholder="6 caractères minimum"
+            />
+            <button type="button" (click)="showPassword.set(!showPassword())" [attr.aria-pressed]="showPassword()">
+              {{ showPassword() ? 'Masquer' : 'Afficher' }}
+            </button>
+          </div>
+          @if (strength()) {
+            <div class="strength" [attr.data-level]="strength()" aria-hidden="true">
+              <span></span><span></span><span></span>
+            </div>
+            <small class="sr-only">Robustesse : {{ strengthLabels[strength()] }}</small>
+          }
+          @if (form.controls.password.touched && form.controls.password.invalid) {
+            <small class="field-error">6 caractères minimum.</small>
+          }
+        </label>
 
-    @if (error()) {
-    <p class="error">{{ error() }}</p>
-    }
+        <label class="field">
+          <span>Confirmer le mot de passe</span>
+          <input
+            [type]="showPassword() ? 'text' : 'password'"
+            formControlName="confirm"
+            autocomplete="new-password"
+            placeholder="Retape ton mot de passe"
+          />
+          @if (form.controls.confirm.touched && form.hasError('mismatch')) {
+            <small class="field-error">Les mots de passe ne correspondent pas.</small>
+          }
+        </label>
 
-    <button type="submit" [disabled]="loading()">
-      {{ loading() ? 'Création...' : "S'inscrire" }}
-    </button>
-  </form>
+        @if (error()) {
+          <p class="alert alert--error" role="alert">{{ error() }}</p>
+        }
 
-  <p>Déjà inscrit ? <a routerLink="/login">Se connecter</a></p>
+        <button type="submit" class="btn btn--primary btn--lg btn--block" [disabled]="loading()">
+          @if (loading()) {
+            <span class="spinner" aria-hidden="true"></span> Création du compte…
+          } @else {
+            Créer mon compte
+          }
+        </button>
+      </form>
+
+      <p class="auth-switch">Déjà inscrit·e ? <a routerLink="/login">Se connecter</a></p>
+    </div>
+  </div>
 </section>

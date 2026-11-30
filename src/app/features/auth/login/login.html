@@ -1,32 +1,69 @@
-<section class="auth">
-  <h1>Connexion</h1>
+<section class="auth-shell">
+  <aside class="auth-visual">
+    <img src="https://www.themealdb.com/images/media/meals/yuwtuu1511295751.jpg" alt="" />
+    <span class="eyebrow">Bon retour</span>
+    <h2>Ton carnet de voyage <em>t'attend.</em></h2>
+    <p>Retrouve tes plats favoris, les pays déjà goûtés et tes notes de dégustation.</p>
+  </aside>
 
-  <form [formGroup]="form" (ngSubmit)="submit()">
-    <label>
-      Email
-      <input type="email" formControlName="email" autocomplete="email" />
-    </label>
-    @if (form.controls.email.touched && form.controls.email.invalid) {
-    <p class="error">Entrez un email valide.</p>
-    }
+  <div class="auth-panel">
+    <div class="auth-card">
+      <h1>Connexion</h1>
+      <p>Content de te revoir à bord.</p>
 
-    <label>
-      Mot de passe
-      <input type="password" formControlName="password" autocomplete="current-password" />
-    </label>
-    @if (form.controls.password.touched && form.controls.password.invalid) {
-    <p class="error">Le mot de passe est obligatoire.</p>
-    }
+      @if (expired) {
+        <p class="alert alert--info" role="status">Ta session a expiré, reconnecte-toi pour continuer.</p>
+      }
 
-    @if (error()) {
-    <p class="error">{{ error() }}</p>
-    }
+      <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+        <label class="field">
+          <span>Email</span>
+          <input type="email" formControlName="email" autocomplete="email" placeholder="toi@exemple.fr" />
+          @if (form.controls.email.touched && form.controls.email.invalid) {
+            <small class="field-error">Entre une adresse email valide.</small>
+          }
+        </label>
 
-    <button type="submit" [disabled]="loading()">
-      {{ loading() ? 'Connexion...' : 'Se connecter' }}
-    </button>
-  </form>
+        <label class="field">
+          <span>Mot de passe</span>
+          <div class="password">
+            <input
+              [type]="showPassword() ? 'text' : 'password'"
+              formControlName="password"
+              autocomplete="current-password"
+              placeholder="••••••••"
+            />
+            <button type="button" (click)="showPassword.set(!showPassword())" [attr.aria-pressed]="showPassword()">
+              {{ showPassword() ? 'Masquer' : 'Afficher' }}
+            </button>
+          </div>
+          @if (form.controls.password.touched && form.controls.password.invalid) {
+            <small class="field-error">Le mot de passe est obligatoire.</small>
+          }
+        </label>
 
-  <p>Pas encore de compte ? <a routerLink="/register">Créer un compte</a></p>
-  <p class="hint">Compte de démo : demo@foodtrip.fr / demo1234</p>
+        @if (error()) {
+          <p class="alert alert--error" role="alert">{{ error() }}</p>
+        }
+
+        <button type="submit" class="btn btn--primary btn--lg btn--block" [disabled]="loading()">
+          @if (loading()) {
+            <span class="spinner" aria-hidden="true"></span> Connexion…
+          } @else {
+            Se connecter
+          }
+        </button>
+      </form>
+
+      <div class="demo">
+        <div>
+          <strong>Compte de démonstration</strong>
+          <span>demo&#64;foodtrip.fr · demo1234</span>
+        </div>
+        <button type="button" class="btn btn--ghost btn--sm" (click)="fillDemo()">Remplir</button>
+      </div>
+
+      <p class="auth-switch">Pas encore de compte ? <a routerLink="/register">Créer un compte</a></p>
+    </div>
+  </div>
 </section>
