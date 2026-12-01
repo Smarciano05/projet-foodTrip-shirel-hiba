@@ -1,5 +1,11 @@
 # FoodTrip
 
+## Présentation du projet
+
+FoodTrip est un projet web autour de la découverte de destinations et de leurs spécialités culinaires. Il permet de réunir voyage et gastronomie dans une même expérience.
+
+Plusieurs branches Git ont été créées pendant le développement. La version de référence à consulter pour le projet est celle de la branche `main`. La branche `finalisation` contient également une version fonctionnelle, mais le contenu final du projet est regroupé dans `main`.
+
 This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 22.1.8.
 
 ## Development server
